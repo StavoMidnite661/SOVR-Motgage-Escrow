@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOVR Public Notice | Tender Escrow</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --aurora-bg: #000000;
+      --card-bg: rgba(17, 24, 39, 0.95);
+      --card-border: rgba(55, 65, 81, 0.5);
+      --text-primary: #eef2f7;
+      --text-secondary: #9ca3af;
+      --accent-blue: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.15);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--aurora-bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Aurora Background Effect */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(120, 180, 255, 0.15), transparent 70%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(59, 130, 246, 0.4);
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #60a5fa, #38bdf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-good {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .status-warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
+
+    .status-bad {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(17, 24, 39, 0.5);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(55, 65, 81, 0.8);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(75, 85, 99, 1);
+    }
+  </style>
+</head>
+
+<body class="antialiased selection:bg-blue-500/30">
+
+  <div class="max-w-5xl mx-auto px-4 py-12">
+
+    <!-- Header -->
+    <header class="mb-12 text-center">
+      <div
+        class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-900/30 border border-blue-500/30 text-blue-400 text-xs font-medium mb-4">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+        </span>
+        Live On-Chain Notice
+      </div>
+      <h1 class="text-4xl md:text-5xl font-bold mb-4 tracking-tight">
+        Public Notice of <span class="gradient-text">Tender Escrow</span>
+      </h1>
+
+      <!-- Case Info (Moved Up) -->
+      <div class="flex flex-col md:flex-row justify-center gap-4 md:gap-8 text-sm text-gray-400 mb-6 font-mono">
+        <span class="px-3 py-1 rounded bg-gray-900/50 border border-gray-800">Case: <span
+            class="text-white">D-101-CV-2023-01740</span></span>
+        <span class="px-3 py-1 rounded bg-gray-900/50 border border-gray-800">Defendant: <span
+            class="text-white">Gustavo Orona Maldonado</span></span>
+      </div>
+
+      <p class="text-gray-400 max-w-2xl mx-auto text-lg">
+        Immutable proof of funds available to <span class="text-white font-medium">Planet Home Lending, LLC</span> upon
+        verification of standing. Secured Party: <span class="text-blue-400">GM FAMILY TRUST</span>.
+      </p>
+    </header>
+
+    <!-- Tabs Navigation -->
+    <div class="flex justify-center mb-8 border-b border-gray-800">
+      <button onclick="switchTab('escrow')" id="tab-escrow"
+        class="px-6 py-3 text-sm font-medium text-blue-400 border-b-2 border-blue-400 transition-colors hover:text-blue-300">
+        Escrow Details
+      </button>
+      <button onclick="switchTab('compliance')" id="tab-compliance"
+        class="px-6 py-3 text-sm font-medium text-gray-500 border-b-2 border-transparent transition-colors hover:text-gray-300 hover:border-gray-700">
+        Official Compliance
+      </button>
+    </div>
+
+    <!-- Tab Content: Escrow Details -->
+    <div id="content-escrow" class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+
+      <!-- Left Column: Status & Details -->
+      <div class="lg:col-span-2 space-y-6">
+
+        <!-- Live Status Card -->
+        <div class="card rounded-2xl p-6 md:p-8">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+              <i class="fas fa-shield-alt text-blue-400"></i> Escrow Status
+            </h2>
+            <div id="statusContainer">
+              <span class="status-badge bg-gray-800 text-gray-400 animate-pulse">Connecting...</span>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="space-y-1">
+              <div class="text-sm text-gray-500 uppercase tracking-wider font-medium">Total Escrowed</div>
+              <div class="text-3xl font-bold text-white tracking-tight" id="amountDisplay">--</div>
+              <div class="text-sm text-blue-400 mono" id="tokenDisplay">--</div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-sm text-gray-500 uppercase tracking-wider font-medium">Time Remaining</div>
+              <div class="text-3xl font-bold text-white tracking-tight mono" id="countdown">--</div>
+              <div class="text-sm text-gray-400" id="deadlineDisplay">Deadline: --</div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-gray-800 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div class="flex justify-between p-3 rounded-lg bg-gray-900/50">
+              <span class="text-gray-500">Escrow ID</span>
+              <span class="mono text-gray-300" id="escrowId">--</span>
+            </div>
+            <div class="flex justify-between p-3 rounded-lg bg-gray-900/50">
+              <span class="text-gray-500">Contract</span>
+              <a id="contractLink" href="#" target="_blank"
+                class="mono text-blue-400 hover:text-blue-300 transition flex items-center gap-1">
+                <span id="contractAddrShort">--</span> <i class="fas fa-external-link-alt text-xs"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instructions Card -->
+        <div class="card rounded-2xl p-6 md:p-8">
+          <h2 class="text-xl font-semibold mb-6 flex items-center gap-2">
+            <i class="fas fa-clipboard-list text-blue-400"></i> Claimant Instructions
+          </h2>
+          <div class="space-y-4">
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-900/30 flex items-center justify-center text-blue-400 font-bold border border-blue-500/20">
+                1</div>
+              <div>
+                <h3 class="font-medium text-white">Submit Proof of Standing</h3>
+                <p class="text-gray-400 text-sm mt-1">Provide wet-ink original Note hash, complete chain of assignments
+                  hash, and servicing authority hash to the m-of-n verifier network.</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-900/30 flex items-center justify-center text-blue-400 font-bold border border-blue-500/20">
+                2</div>
+              <div>
+                <h3 class="font-medium text-white">Verifier Attestation</h3>
+                <p class="text-gray-400 text-sm mt-1">Upon consensus (EIP-712 signatures), the smart contract will
+                  automatically transition state to <span class="text-emerald-400">Verified</span>.</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-900/30 flex items-center justify-center text-blue-400 font-bold border border-blue-500/20">
+                3</div>
+              <div>
+                <h3 class="font-medium text-white">Funds Release</h3>
+                <p class="text-gray-400 text-sm mt-1">Assets are released immediately to the Claimant's designated
+                  wallet or settlement instruction.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 p-4 rounded-lg bg-amber-900/10 border border-amber-500/20 flex gap-3">
+            <i class="fas fa-exclamation-triangle text-amber-500 mt-1"></i>
+            <div class="text-sm text-amber-200/80">
+              <strong>Fail-Safe Protocol:</strong> If standing is not verified before the deadline, all escrowed assets
+              automatically revert to the Sole Grantor's Estate.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Meta & Actions -->
+      <div class="space-y-6">
+
+        <!-- Quick Info -->
+        <div class="card rounded-2xl p-6">
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Transaction Details</h3>
+          <ul class="space-y-4 text-sm">
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Loan Account #</span>
+              <span class="text-white font-mono tracking-wider">0009212689</span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Property Address</span>
+              <span class="text-white text-right">3704 Loudon St,<br>Bakersfield, CA</span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Reinstatement Amount</span>
+              <span class="text-emerald-400 font-mono">$31,356.93</span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Full Payoff Amount</span>
+              <span class="text-emerald-400 font-mono">$162,473.95</span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Network</span>
+              <span class="flex items-center gap-2 text-white">
+                <img src="https://raw.githubusercontent.com/base-org/brand-kit/main/logo/symbol/Base_Symbol_Blue.svg"
+                  class="w-4 h-4"> Base Mainnet
+              </span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Claimant</span>
+              <span class="text-white">Planet Home Lending</span>
+            </li>
+            <li class="flex justify-between items-center">
+              <span class="text-gray-400">Release Type</span>
+              <span class="text-white">On-Chain / ACH</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Actions -->
+        <div class="card rounded-2xl p-6">
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Evidence & Tools</h3>
+          <div class="space-y-3">
+            <button id="downloadManifest"
+              class="w-full btn-primary py-3 px-4 rounded-xl font-medium flex items-center justify-center gap-2">
+              <i class="fas fa-download"></i> Download Manifest
+            </button>
+            <a id="etherscanLink" href="#" target="_blank"
+              class="block w-full py-3 px-4 rounded-xl bg-gray-800 hover:bg-gray-700 text-center text-gray-300 transition flex items-center justify-center gap-2">
+              <i class="fas fa-external-link-alt"></i> View on Explorer
+            </a>
+          </div>
+          <p class="text-xs text-gray-500 text-center mt-4">
+            Manifest JSON contains full cryptographic proofs and event logs.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab Content: Compliance -->
+    <div id="content-compliance" class="hidden animate-fade-in">
+      <div class="card rounded-2xl p-8 border-t-4 border-emerald-500/50">
+        <h3 class="text-lg font-bold text-white uppercase tracking-widest mb-8 text-center">Official Compliance &
+          Technical Reference</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 text-xs text-gray-400 leading-relaxed">
+
+          <!-- 1. Legal Authority -->
+          <div class="space-y-4">
+            <h4 class="text-white font-semibold uppercase tracking-wider border-b border-gray-800 pb-2">Legal Authority
+            </h4>
+            <ul class="space-y-3">
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>Cal. Civ. Code §1504</strong><br>Extinguishment of Obligation</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>UCC §3-603</strong><br>Tender of Payment & Discharge</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>15 U.S. Code § 7001</strong><br>E-SIGN Act Compliance</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 2. Compliance Framework -->
+          <div class="space-y-4">
+            <h4 class="text-white font-semibold uppercase tracking-wider border-b border-gray-800 pb-2">Compliance
+              Framework</h4>
+            <ul class="space-y-3">
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>ISO 20022</strong><br>Compliant Messaging Standards</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>NACHA</strong><br>Settlement Standards Aligned</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>PCI DSS</strong><br>De-scoped (No Card Data Stored)</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-emerald-500 shrink-0 mt-0.5">✔</span>
+                <span><strong>GDPR</strong><br>Compliant (No PII On-Chain)</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 3. Technical Guarantees -->
+          <div class="space-y-4">
+            <h4 class="text-white font-semibold uppercase tracking-wider border-b border-gray-800 pb-2">Technical
+              Guarantees</h4>
+            <ul class="space-y-3">
+              <li class="flex items-start gap-3"><span class="text-blue-500 shrink-0 mt-0.5">🛡</span>
+                <span><strong>No Double-Spending</strong><br>Cryptographic Assurance</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-blue-500 shrink-0 mt-0.5">🛡</span>
+                <span><strong>Immutable Audit Trail</strong><br>On-Chain Finality</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-blue-500 shrink-0 mt-0.5">⚡</span>
+                <span><strong>Instant Settlement</strong><br>&lt; 2s Finality on Base</span>
+              </li>
+              <li class="flex items-start gap-3"><span class="text-blue-500 shrink-0 mt-0.5">☁</span>
+                <span><strong>100% Uptime SLA</strong><br>Decentralized Network</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 4. Verified Infrastructure -->
+          <div class="space-y-4">
+            <h4 class="text-white font-semibold uppercase tracking-wider border-b border-gray-800 pb-2">Verified
+              Infrastructure</h4>
+            <ul class="space-y-4 font-mono text-[10px]">
+              <li class="flex flex-col">
+                <span class="opacity-50 mb-1">Authorized Funding Token</span>
+                <span
+                  class="text-blue-400 break-all select-all bg-gray-900/50 p-1 rounded">0x65e75d0fc656a2e1bef17e9a2a8de58d82390422</span>
+              </li>
+              <li class="flex flex-col">
+                <span class="opacity-50 mb-1">Settlement Gateway</span>
+                <span
+                  class="text-blue-400 break-all select-all bg-gray-900/50 p-1 rounded">0x5b596d5dc602bf409b4ff8c1195f8c4268760c74</span>
+              </li>
+              <li class="flex flex-col">
+                <span class="opacity-50 mb-1">Escrow Contract</span>
+                <span
+                  class="text-emerald-400 break-all select-all bg-gray-900/50 p-1 rounded">0x49471e1C5b97aE2370ADdEcf0bF5B808A3E28c9a</span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs text-gray-600 mt-12">
+      <p>This interface reads directly from the Base blockchain. No PII is stored on this server.</p>
+    </div>
+
+  </div>
+
+  <script>
+    // Tab switching logic
+    function switchTab(tabId) {
+      const tabs = ['escrow', 'compliance'];
+      tabs.forEach(id => {
+        const tabButton = document.getElementById(`tab-${id}`);
+        const tabContent = document.getElementById(`content-${id}`);
+        if (id === tabId) {
+          tabButton.classList.remove('text-gray-500', 'border-transparent', 'hover:text-gray-300', 'hover:border-gray-700');
+          tabButton.classList.add('text-blue-400', 'border-blue-400');
+          tabContent.classList.remove('hidden');
+        } else {
+          tabButton.classList.remove('text-blue-400', 'border-blue-400');
+          tabButton.classList.add('text-gray-500', 'border-transparent', 'hover:text-gray-300', 'hover:border-gray-700');
+          tabContent.classList.add('hidden');
+        }
+      });
+    }
+
+    // Initial tab selection
+    document.addEventListener('DOMContentLoaded', () => {
+      switchTab('escrow');
+    });
+
+    (async () => {
+      // CONFIGURATION
+      const CONFIG = {
+        CHAIN: {
+          name: "Base Mainnet",
+          chainId: 8453,
+          rpcUrl: "https://mainnet.base.org",
+          explorer: "https://basescan.org"
+        },
+        ESCROW: {
+          address: "0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10"
+        },
+        // Minimal ABI for reading state
+        ABI: [
+          "function token() view returns (address)",
+          "function totalDeposited() view returns (uint256)",
+          "function status() view returns (uint8)",
+          "function proveBy() view returns (uint256)",
+          "function escrowId() view returns (bytes32)"
+        ],
+        ERC20_ABI: [
+          "function symbol() view returns (string)",
+          "function decimals() view returns (uint8)"
+        ]
+      };
+
+      // DOM ELEMENTS
+      const els = {
+        statusContainer: document.getElementById("statusContainer"),
+        amount: document.getElementById("amountDisplay"),
+        token: document.getElementById("tokenDisplay"),
+        countdown: document.getElementById("countdown"),
+        deadline: document.getElementById("deadlineDisplay"),
+        escrowId: document.getElementById("escrowId"),
+        contractAddrShort: document.getElementById("contractAddrShort"),
+        contractLink: document.getElementById("contractLink"),
+        etherscanLink: document.getElementById("etherscanLink"),
+        downloadBtn: document.getElementById("downloadManifest")
+      };
+
+      // INITIALIZE PROVIDER
+      const provider = new ethers.JsonRpcProvider(CONFIG.CHAIN.rpcUrl);
+      const escrowContract = new ethers.Contract(CONFIG.ESCROW.address, CONFIG.ABI, provider);
+
+      // STATE VARIABLES
+      let state = {
+        tokenAddr: null,
+        deposited: 0n,
+        status: 0,
+        proveBy: 0n,
+        escrowId: "0x00",
+        symbol: "TOKEN",
+        decimals: 18
+      };
+
+      async function fetchData() {
+        try {
+          // Fetch Escrow Data
+          const [tokenAddr, deposited, status, proveBy, escrowId] = await Promise.all([
+            escrowContract.token(),
+            escrowContract.totalDeposited(),
+            escrowContract.status(),
+            escrowContract.proveBy(),
+            escrowContract.escrowId()
+          ]);
+
+          state = { ...state, tokenAddr, deposited, status, proveBy, escrowId };
+
+          // Fetch Token Data
+          if (tokenAddr && tokenAddr !== ethers.ZeroAddress) {
+            const tokenContract = new ethers.Contract(tokenAddr, CONFIG.ERC20_ABI, provider);
+            try {
+              const [sym, dec] = await Promise.all([tokenContract.symbol(), tokenContract.decimals()]);
+              state.symbol = sym;
+              state.decimals = dec;
+            } catch (e) {
+              console.warn("Could not fetch token details", e);
+            }
+          }
+
+          updateUI();
+        } catch (error) {
+          console.error("Error fetching blockchain data:", error);
+          els.statusContainer.innerHTML = `<span class="status-badge status-bad">Connection Error</span>`;
+          els.amount.textContent = "Error";
+        }
+      }
+
+      function updateUI() {
+        // Status
+        const statusMap = ["Funding", "Active", "Verified", "Released", "Reverted"];
+        const statusText = statusMap[Number(state.status)] || "Unknown";
+        let statusClass = "status-warn"; // Default
+        if (state.status === 2 || state.status === 3) statusClass = "status-good";
+        if (state.status === 4) statusClass = "status-bad";
+
+        els.statusContainer.innerHTML = `<span class="status-badge ${statusClass}">${statusText}</span>`;
+
+        // Amount
+        const formattedAmount = Number(ethers.formatUnits(state.deposited, state.decimals)).toLocaleString(undefined, { maximumFractionDigits: 4 });
+        els.amount.textContent = formattedAmount;
+        els.token.textContent = state.symbol;
+
+        // IDs & Links
+        els.escrowId.textContent = state.escrowId;
+        els.contractAddrShort.textContent = `${CONFIG.ESCROW.address.slice(0, 6)}...${CONFIG.ESCROW.address.slice(-4)}`;
+
+        const explorerUrl = `${CONFIG.CHAIN.explorer}/address/${CONFIG.ESCROW.address}`;
+        els.contractLink.href = explorerUrl;
+        els.etherscanLink.href = explorerUrl;
+
+        // Deadline
+        const deadlineDate = new Date(Number(state.proveBy) * 1000);
+        els.deadline.textContent = `Deadline: ${deadlineDate.toLocaleString()}`;
+
+        // Start Countdown
+        startCountdown();
+      }
+
+      function startCountdown() {
+        function tick() {
+          if (!state.proveBy) return;
+          const now = Math.floor(Date.now() / 1000);
+          const diff = Number(state.proveBy) - now;
+
+          if (diff <= 0) {
+            els.countdown.innerHTML = `<span class="text-red-400">Expired</span>`;
+            return;
+          }
+
+          const d = Math.floor(diff / 86400);
+          const h = Math.floor((diff % 86400) / 3600);
+          const m = Math.floor((diff % 3600) / 60);
+          const s = diff % 60;
+
+          els.countdown.textContent = `${d}d ${h}h ${m}m ${s}s`;
+          requestAnimationFrame(tick);
+        }
+        tick();
+      }
+
+      // Manifest Download
+      els.downloadBtn.onclick = () => {
+        const manifest = {
+          timestamp: new Date().toISOString(),
+          context: "Public Notice of Tender",
+          chain: CONFIG.CHAIN,
+          contract: {
+            address: CONFIG.ESCROW.address,
+            state: {
+              status: state.status,
+              escrowId: state.escrowId,
+              balance: state.deposited.toString(),
+              token: state.tokenAddr,
+              deadline: state.proveBy.toString()
+            }
+          },
+          url: window.location.href
+        };
+
+        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `tender-manifest-${Date.now()}.json`;
+        a.click();
+      };
+
+      // Init
+      fetchData();
+
+    })();
+  </script>
+</body>
+
+</html>

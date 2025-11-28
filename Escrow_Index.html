@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVR Vendor Console | Escrow Contract Verification</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Aurora Midnight Glow Background */
+        .aurora-bg {
+            background: #000000;
+            position: relative;
+        }
+
+        .aurora-bg::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(120, 180, 255, 0.25), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card-dark {
+            background: rgba(17, 24, 39, 0.95);
+            border: 1px solid rgba(55, 65, 81, 0.5);
+        }
+
+        .card-dark:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .console-bg {
+            background: rgba(10, 15, 25, 0.98);
+            border: 1px solid rgba(55, 65, 81, 0.5);
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.15);
+        }
+
+        .glow-success {
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.2);
+        }
+
+        .glow-warning {
+            box-shadow: 0 0 20px rgba(234, 179, 8, 0.2);
+        }
+
+        .sidebar-item {
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-item:hover,
+        .sidebar-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 3px solid #3b82f6;
+        }
+
+        .status-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .console-output {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .console-output::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .console-output::-webkit-scrollbar-track {
+            background: rgba(17, 24, 39, 0.5);
+        }
+
+        .console-output::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 3px;
+        }
+
+        .action-btn {
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .contract-row:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .tab-btn {
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-bottom: 2px solid #3b82f6;
+        }
+
+        /* Custom select styling for dark background */
+        select option {
+            background: #111827;
+            color: white;
+        }
+
+        /* File upload hover */
+        .file-upload-zone:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        <aside id="sidebar"
+        class="w-64 bg-black/95 border-r border-gray-800 fixed left-0 top-16 bottom-0 overflow-y-auto hidden lg:block z-40"><nav class="p-4"><div class="mb-6"><h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Contract Management </h3><ul class="space-y-1"><li><a href="#"
+        class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="dashboard"><i class="fas fa-th-large w-5 text-center"></i><span>Dashboard</span></a></li><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="contracts"><i class="fas fa-file-contract w-5 text-center"></i><span>My Contracts</span></a></li><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="verify"><i class="fas fa-search w-5 text-center"></i><span>Verify Contract</span></a></li></ul></div><div class="mb-6"><h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Escrow Actions</h3><ul class="space-y-1"><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="tenders"><i class="fas fa-gavel w-5 text-center"></i><span>Tenders</span></a></li><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="actions"><i class="fas fa-terminal w-5 text-center"></i><span>Action Console</span></a></li><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="proofs"><i class="fas fa-file-signature w-5 text-center"></i><span>Submit Proof</span></a></li></ul></div><div class="mb-6"><h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">History</h3><ul class="space-y-1"><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="transactions"><i class="fas fa-exchange-alt w-5 text-center"></i><span>Transactions</span></a></li><li><a href="#"
+        class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:text-white transition"
+        data-section="audit"><i class="fas fa-history w-5 text-center"></i><span>Audit Log</span></a></li></ul></div></nav></aside>< !-- Main Content --><main class="flex-1 lg:ml-64 p-4 md:p-6">< !-- Dashboard Section --><section id="dashboard" class="section-content">< !-- Stats Grid --><div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6"><div class="card-dark rounded-xl p-4 md:p-5 cursor-pointer hover:glow-blue transition-all"
+        onclick="navigateTo('contracts')"><div class="flex items-center justify-between mb-3"><span class="text-gray-400 text-xs md:text-sm">Active Contracts</span><div class="w-8 h-8 md:w-10 md:h-10 bg-blue-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-file-contract text-blue-400 text-sm md:text-base"></i></div></div><div class="text-2xl md:text-3xl font-bold">3</div><div class="text-emerald-400 text-xs md:text-sm mt-1"><i class="fas fa-arrow-up mr-1"></i>Active </div></div><div class="card-dark rounded-xl p-4 md:p-5 cursor-pointer hover:glow-warning transition-all"
+        onclick="navigateTo('tenders')"><div class="flex items-center justify-between mb-3"><span class="text-gray-400 text-xs md:text-sm">Pending Tenders</span><div class="w-8 h-8 md:w-10 md:h-10 bg-amber-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-gavel text-amber-400 text-sm md:text-base"></i></div></div><div class="text-2xl md:text-3xl font-bold">2</div><div class="text-amber-400 text-xs md:text-sm mt-1"><i class="fas fa-clock mr-1"></i>Awaiting Action</div></div><div class="card-dark rounded-xl p-4 md:p-5"><div class="flex items-center justify-between mb-3"><span class="text-gray-400 text-xs md:text-sm">Total Escrow Value</span><div class="w-8 h-8 md:w-10 md:h-10 bg-emerald-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-coins text-emerald-400 text-sm md:text-base"></i></div></div><div class="text-2xl md:text-3xl font-bold">12.5 <span class="text-base md:text-lg text-gray-400">ETH</span></div><div class="text-gray-400 text-xs md:text-sm mt-1">≈ $31,
+        250 USD</div></div><div class="card-dark rounded-xl p-4 md:p-5 cursor-pointer hover:glow-blue transition-all"
+        onclick="navigateTo('transactions')"><div class="flex items-center justify-between mb-3"><span class="text-gray-400 text-xs md:text-sm">Completed</span><div class="w-8 h-8 md:w-10 md:h-10 bg-cyan-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-check-circle text-cyan-400 text-sm md:text-base"></i></div></div><div class="text-2xl md:text-3xl font-bold">8</div><div class="text-gray-400 text-xs md:text-sm mt-1">This Month</div></div></div>< !-- Contract Lookup --><div class="card-dark rounded-xl p-4 md:p-6 mb-6"><h2 class="text-lg font-semibold mb-4 flex items-center gap-2"><i class="fas fa-search text-blue-400"></i>Quick Contract Lookup </h2><div class="flex flex-col md:flex-row gap-4"><div class="flex-1 relative"><input type="text" id="contractAddressInput" placeholder="Enter contract address (0x...)"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 mono text-sm"><button id="pasteBtn"
+        class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition"
+        title="Paste from clipboard"><i class="fas fa-paste"></i></button></div><button id="lookupBtn"
+        class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center gap-2"><i class="fas fa-search"></i>Lookup </button></div></div>< !-- Contract Details Panel (hidden by default) --><div id="contractDetails" class="hidden card-dark rounded-xl p-4 md:p-6 mb-6 glow-blue"><div class="flex items-center justify-between mb-6"><h2 class="text-lg font-semibold flex items-center gap-2"><i class="fas fa-file-contract text-blue-400"></i>Contract Details </h2><div class="flex items-center gap-2"><span id="contractStatusBadge"
+        class="px-3 py-1 bg-emerald-600/20 text-emerald-400 rounded-full text-sm">Verified</span><button id="viewExplorerBtn" class="p-2 text-gray-400 hover:text-white transition"
+        title="View on Explorer"><i class="fas fa-external-link-alt"></i></button></div></div><div class="grid md:grid-cols-2 gap-4 md:gap-6 mb-6"><div><label class="text-gray-400 text-sm block mb-1">Contract Address</label><div class="mono text-sm bg-gray-900/80 rounded px-3 py-2 flex items-center justify-between"><span id="displayAddress">0x7a25...4f2e</span><button class="text-gray-500 hover:text-white transition copy-btn"
+        onclick="copyToClipboard(this)" data-copy=""><i class="fas fa-copy"></i></button></div></div><div><label class="text-gray-400 text-sm block mb-1">Contract Type</label><div class="bg-gray-900/80 rounded px-3 py-2 text-sm" id="contractType">Escrow Contract </div></div><div><label class="text-gray-400 text-sm block mb-1">Escrow Balance</label><div class="text-xl font-bold text-emerald-400" id="escrowBalance">5.0 ETH</div></div><div><label class="text-gray-400 text-sm block mb-1">Network</label><div class="flex items-center gap-2" id="networkDisplay"><img src="https://cryptologos.cc/logos/ethereum-eth-logo.svg" class="w-5 h-5"
+        id="networkLogo"><span id="networkNameDisplay">Ethereum Mainnet</span></div></div></div>< !-- Contract Parties --><div class="border-t border-gray-800 pt-6 mb-6"><h3 class="font-semibold mb-4">Contract Parties</h3><div class="grid md:grid-cols-2 gap-4"><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Depositor</div><div class="mono text-sm" id="depositorAddress">0x1234...abcd</div></div><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Beneficiary (You)</div><div class="mono text-sm text-blue-400" id="beneficiaryAddress">0x5678...efgh</div></div></div></div>< !-- Stipulations --><div class="border-t border-gray-800 pt-6 mb-6"><h3 class="font-semibold mb-4">Contract Stipulations</h3><div class="space-y-3" id="stipulationsList"><div class="flex items-center justify-between bg-gray-900/50 rounded-lg p-4"><div class="flex items-center gap-3"><div class="w-8 h-8 bg-emerald-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-check text-emerald-400"></i></div><div><div class="font-medium">Proof of Delivery</div><div class="text-gray-400 text-sm">Document verified on Jan 15,
+        2024</div></div></div><span class="px-2 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs">Verified</span></div><div class="flex items-center justify-between bg-gray-900/50 rounded-lg p-4"><div class="flex items-center gap-3"><div class="w-8 h-8 bg-amber-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-clock text-amber-400"></i></div><div><div class="font-medium">Quality Inspection Report</div><div class="text-gray-400 text-sm">Pending submission</div></div></div><span class="px-2 py-1 bg-amber-600/20 text-amber-400 rounded text-xs">Pending</span></div></div></div>< !-- Quick Actions --><div class="border-t border-gray-800 pt-6"><h3 class="font-semibold mb-4">Quick Actions</h3><div class="flex flex-wrap gap-3"><button class="action-btn px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition-all duration-300 flex items-center gap-2"
+        onclick="navigateTo('proofs')"><i class="fas fa-upload"></i>Submit Proof </button><button class="action-btn px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-all duration-300 flex items-center gap-2"
+        onclick="requestRelease()"><i class="fas fa-check"></i>Request Release </button><button class="action-btn px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-all duration-300 flex items-center gap-2"
+        onclick="navigateTo('actions')"><i class="fas fa-terminal"></i>Open Console </button></div></div></div>< !-- Recent Contracts Table --><div class="card-dark rounded-xl p-4 md:p-6"><div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold flex items-center gap-2"><i class="fas fa-clock text-blue-400"></i>Recent Escrow Contracts </h2><button class="text-blue-400 hover:text-blue-300 text-sm flex items-center gap-1"
+        onclick="navigateTo('contracts')">View All <i class="fas fa-arrow-right"></i></button></div><div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-gray-800"><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Contract</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4 hidden md:table-cell">Network</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Value</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Status</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Actions</th></tr></thead><tbody id="contractsTableBody"><tr class="contract-row border-b border-gray-800 cursor-pointer"
+        data-address="0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D"
+        data-name="Service Agreement #1042"><td class="py-4 px-4"><div class="mono text-sm">0x7a25...4f2e</div><div class="text-gray-500 text-xs">Service Agreement #1042</div></td><td class="py-4 px-4 hidden md:table-cell"><div class="flex items-center gap-2"><img src="https://cryptologos.cc/logos/ethereum-eth-logo.svg"
+        class="w-5 h-5"><span class="text-sm">Ethereum</span></div></td><td class="py-4 px-4"><div class="font-semibold">5.0 ETH</div><div class="text-gray-500 text-xs">≈ $12,
+        500</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-amber-600/20 text-amber-400 rounded text-xs">Pending Proof</span></td><td class="py-4 px-4"><div class="flex items-center gap-2"><button class="p-2 text-gray-400 hover:text-white transition view-contract-btn"
+        title="View"><i class="fas fa-eye"></i></button><button class="p-2 text-gray-400 hover:text-white transition open-console-btn"
+        title="Console"><i class="fas fa-terminal"></i></button></div></td></tr><tr class="contract-row border-b border-gray-800 cursor-pointer"
+        data-address="0x3c89a1D1e59e03c9f0F1AaC0b2Db4e0a8c2F1234"
+        data-name="Supply Contract #891"><td class="py-4 px-4"><div class="mono text-sm">0x3c89...12ab</div><div class="text-gray-500 text-xs">Supply Contract #891</div></td><td class="py-4 px-4 hidden md:table-cell"><div class="flex items-center gap-2"><img src="https://cryptologos.cc/logos/polygon-matic-logo.svg"
+        class="w-5 h-5"><span class="text-sm">Polygon</span></div></td><td class="py-4 px-4"><div class="font-semibold">2,
+        500 MATIC</div><div class="text-gray-500 text-xs">≈ $2,
+        875</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs">Ready to Release</span></td><td class="py-4 px-4"><div class="flex items-center gap-2"><button class="p-2 text-gray-400 hover:text-white transition view-contract-btn"
+        title="View"><i class="fas fa-eye"></i></button><button class="p-2 text-gray-400 hover:text-white transition open-console-btn"
+        title="Console"><i class="fas fa-terminal"></i></button></div></td></tr><tr class="contract-row cursor-pointer"
+        data-address="0x9f12a5E7b3c8D4f6A1e2B3c4D5e6F7a8B9c0D1e2"
+        data-name="License Agreement #445"><td class="py-4 px-4"><div class="mono text-sm">0x9f12...78cd</div><div class="text-gray-500 text-xs">License Agreement #445</div></td><td class="py-4 px-4 hidden md:table-cell"><div class="flex items-center gap-2"><img src="https://cryptologos.cc/logos/arbitrum-arb-logo.svg"
+        class="w-5 h-5"><span class="text-sm">Arbitrum</span></div></td><td class="py-4 px-4"><div class="font-semibold">5.5 ETH</div><div class="text-gray-500 text-xs">≈ $13,
+        750</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-blue-600/20 text-blue-400 rounded text-xs">In Progress</span></td><td class="py-4 px-4"><div class="flex items-center gap-2"><button class="p-2 text-gray-400 hover:text-white transition view-contract-btn"
+        title="View"><i class="fas fa-eye"></i></button><button class="p-2 text-gray-400 hover:text-white transition open-console-btn"
+        title="Console"><i class="fas fa-terminal"></i></button></div></td></tr></tbody></table></div></div></section>< !-- My Contracts Section --><section id="contracts" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">My Contracts</h1><p class="text-gray-400">View and manage all your escrow contracts</p></div>< !-- Filters --><div class="card-dark rounded-xl p-4 mb-6"><div class="flex flex-wrap gap-4 items-center"><div class="flex-1 min-w-[200px]"><input type="text" id="contractSearchInput" placeholder="Search by address or name..."
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm"></div><select id="statusFilter"
+        class="bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"><option value="">All Status</option><option value="active">Active</option><option value="pending">Pending</option><option value="completed">Completed</option></select><select id="networkFilter"
+        class="bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"><option value="">All Networks</option><option value="ethereum">Ethereum</option><option value="polygon">Polygon</option><option value="arbitrum">Arbitrum</option></select></div></div>< !-- Contracts Grid --><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"><div class="card-dark rounded-xl p-5 hover:glow-blue transition-all cursor-pointer"
+        onclick="viewContract('0x7a25...4f2e')"><div class="flex items-center justify-between mb-4"><img src="https://cryptologos.cc/logos/ethereum-eth-logo.svg" class="w-8 h-8"><span class="px-2 py-1 bg-amber-600/20 text-amber-400 rounded text-xs">Pending Proof</span></div><h3 class="font-semibold mb-1">Service Agreement #1042</h3><div class="mono text-sm text-gray-400 mb-3">0x7a25...4f2e</div><div class="flex items-center justify-between"><div><div class="text-xs text-gray-500">Value</div><div class="font-semibold text-emerald-400">5.0 ETH</div></div><div class="text-right"><div class="text-xs text-gray-500">Stipulations</div><div class="font-semibold">1/2</div></div></div></div><div class="card-dark rounded-xl p-5 hover:glow-success transition-all cursor-pointer"
+        onclick="viewContract('0x3c89...12ab')"><div class="flex items-center justify-between mb-4"><img src="https://cryptologos.cc/logos/polygon-matic-logo.svg" class="w-8 h-8"><span class="px-2 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs">Ready to Release</span></div><h3 class="font-semibold mb-1">Supply Contract #891</h3><div class="mono text-sm text-gray-400 mb-3">0x3c89...12ab</div><div class="flex items-center justify-between"><div><div class="text-xs text-gray-500">Value</div><div class="font-semibold text-emerald-400">2,
+        500 MATIC</div></div><div class="text-right"><div class="text-xs text-gray-500">Stipulations</div><div class="font-semibold">2/2</div></div></div></div><div class="card-dark rounded-xl p-5 hover:glow-blue transition-all cursor-pointer"
+        onclick="viewContract('0x9f12...78cd')"><div class="flex items-center justify-between mb-4"><img src="https://cryptologos.cc/logos/arbitrum-arb-logo.svg" class="w-8 h-8"><span class="px-2 py-1 bg-blue-600/20 text-blue-400 rounded text-xs">In Progress</span></div><h3 class="font-semibold mb-1">License Agreement #445</h3><div class="mono text-sm text-gray-400 mb-3">0x9f12...78cd</div><div class="flex items-center justify-between"><div><div class="text-xs text-gray-500">Value</div><div class="font-semibold text-emerald-400">5.5 ETH</div></div><div class="text-right"><div class="text-xs text-gray-500">Stipulations</div><div class="font-semibold">0/3</div></div></div></div></div></section>< !-- Verify Contract Section --><section id="verify" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Verify Contract</h1><p class="text-gray-400">Look up and verify any smart contract on supported networks</p></div><div class="card-dark rounded-xl p-6 mb-6"><h3 class="font-semibold mb-4">Contract Verification</h3><div class="space-y-4"><div><label class="text-gray-400 text-sm block mb-2">Contract Address</label><div class="flex gap-4"><div class="flex-1 relative"><input type="text" id="verifyAddressInput" placeholder="0x..."
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 mono text-sm"></div><button id="verifyBtn"
+        class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all flex items-center gap-2"><i class="fas fa-shield-alt"></i>Verify </button></div></div><div><label class="text-gray-400 text-sm block mb-2">Network</label><select id="verifyNetworkSelect"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="1">Ethereum Mainnet</option><option value="137">Polygon PoS</option><option value="56">BSC</option><option value="43114">Avalanche</option><option value="42161">Arbitrum One</option><option value="10">Optimism</option><option value="8453">Base</option></select></div></div></div>< !-- Verification Result --><div id="verifyResult" class="hidden card-dark rounded-xl p-6 glow-blue"><div class="flex items-center gap-4 mb-6"><div class="w-16 h-16 bg-emerald-600/20 rounded-full flex items-center justify-center"><i class="fas fa-check-circle text-emerald-400 text-3xl"></i></div><div><h3 class="text-xl font-bold text-emerald-400">Contract Verified</h3><p class="text-gray-400">This contract is valid and verified on the blockchain</p></div></div><div class="grid md:grid-cols-2 gap-4"><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Contract Type</div><div class="font-semibold">SOVR Escrow Contract v2.1</div></div><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Created</div><div class="font-semibold">Jan 10,
+        2024</div></div><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Compiler</div><div class="font-semibold mono text-sm">Solidity 0.8.19</div></div><div class="bg-gray-900/50 rounded-lg p-4"><div class="text-gray-400 text-sm mb-1">Optimization</div><div class="font-semibold">Enabled (200 runs)</div></div></div></div></section>< !-- Action Console Section --><section id="actions" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Action Console</h1><p class="text-gray-400">Execute contract functions and interact with escrow contracts directly</p></div>< !-- Console Interface --><div class="grid lg:grid-cols-3 gap-6">< !-- Contract Selection --><div class="lg:col-span-1"><div class="card-dark rounded-xl p-5 mb-4"><h3 class="font-semibold mb-4">Select Contract</h3><select id="consoleContractSelect"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="">Choose a contract...</option><option value="0x7a25...4f2e">0x7a25...4f2e - Service Agreement</option><option value="0x3c89...12ab">0x3c89...12ab - Supply Contract</option><option value="0x9f12...78cd">0x9f12...78cd - License Agreement</option></select></div><div class="card-dark rounded-xl p-5"><h3 class="font-semibold mb-4">Available Functions</h3><div class="space-y-2" id="functionList"><button class="w-full text-left px-4 py-3 bg-gray-900/50 hover:bg-blue-600/20 rounded-lg transition flex items-center justify-between function-btn"
+        data-function="getBalance"><span class="flex items-center gap-2"><i class="fas fa-eye text-blue-400"></i>getBalance() </span><span class="text-xs text-gray-500">view</span></button><button class="w-full text-left px-4 py-3 bg-gray-900/50 hover:bg-blue-600/20 rounded-lg transition flex items-center justify-between function-btn"
+        data-function="getStipulations"><span class="flex items-center gap-2"><i class="fas fa-eye text-blue-400"></i>getStipulations() </span><span class="text-xs text-gray-500">view</span></button><button class="w-full text-left px-4 py-3 bg-gray-900/50 hover:bg-emerald-600/20 rounded-lg transition flex items-center justify-between function-btn"
+        data-function="submitProof"><span class="flex items-center gap-2"><i class="fas fa-edit text-emerald-400"></i>submitProof() </span><span class="text-xs text-emerald-500">write</span></button><button class="w-full text-left px-4 py-3 bg-gray-900/50 hover:bg-emerald-600/20 rounded-lg transition flex items-center justify-between function-btn"
+        data-function="requestRelease"><span class="flex items-center gap-2"><i class="fas fa-edit text-emerald-400"></i>requestRelease() </span><span class="text-xs text-emerald-500">write</span></button><button class="w-full text-left px-4 py-3 bg-gray-900/50 hover:bg-amber-600/20 rounded-lg transition flex items-center justify-between function-btn"
+        data-function="raiseDispute"><span class="flex items-center gap-2"><i class="fas fa-exclamation-triangle text-amber-400"></i>raiseDispute() </span><span class="text-xs text-amber-500">write</span></button></div></div></div>< !-- Console Output --><div class="lg:col-span-2"><div class="console-bg rounded-xl p-5 h-full"><div class="flex items-center justify-between mb-4"><h3 class="font-semibold flex items-center gap-2"><i class="fas fa-terminal text-blue-400"></i>Console Output </h3><button id="clearConsole"
+        class="text-gray-500 hover:text-white text-sm flex items-center gap-1"><i class="fas fa-trash"></i>Clear </button></div>< !-- Console Messages --><div id="consoleOutput"
+        class="console-output bg-black rounded-lg p-4 mono text-sm mb-4 min-h-[200px]"><div class="text-gray-500 mb-2">>SOVR Console v1.0.0</div><div class="text-gray-500 mb-2">>Connected to Ethereum Mainnet</div><div class="text-blue-400 mb-2">>Ready for commands...</div></div>< !-- Function Parameters --><div id="functionParams" class="hidden mb-4"><h4 class="text-sm font-medium mb-3">Function Parameters</h4><div id="paramInputs" class="space-y-3">< !-- Dynamic inputs will be added here --></div></div>< !-- Execute Button --><div class="flex gap-3"><button id="executeBtn"
+        class="flex-1 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        disabled><i class="fas fa-play"></i>Execute Function </button><button id="viewAbiBtn"
+        class="px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center gap-2"><i class="fas fa-code"></i>View ABI </button></div></div></div></div></section>< !-- Tenders Section --><section id="tenders" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Tender Management</h1><p class="text-gray-400">View and manage your pending tenders and contract offers</p></div>< !-- Tender Tabs --><div class="flex gap-2 mb-6"><button class="tab-btn active px-4 py-2 rounded-lg" data-tab="pending">Pending (2)</button><button class="tab-btn px-4 py-2 rounded-lg bg-gray-800/50 hover:bg-gray-700/50 transition"
+        data-tab="accepted">Accepted (5)</button><button class="tab-btn px-4 py-2 rounded-lg bg-gray-800/50 hover:bg-gray-700/50 transition"
+        data-tab="completed">Completed (8)</button></div>< !-- Tender Content - Pending --><div id="tab-pending" class="tab-content"><div class="grid md:grid-cols-2 gap-6"><div class="card-dark rounded-xl p-6 glow-warning"><div class="flex items-center justify-between mb-4"><span class="px-3 py-1 bg-amber-600/20 text-amber-400 rounded-full text-sm">Pending Review</span><span class="text-gray-500 text-sm">2 days ago</span></div><h3 class="text-lg font-semibold mb-2">Software Development Services</h3><p class="text-gray-400 text-sm mb-4">Development of custom blockchain integration for supply chain management system.</p><div class="grid grid-cols-2 gap-4 mb-4"><div><div class="text-gray-500 text-xs">Contract Value</div><div class="font-semibold">15.0 ETH</div></div><div><div class="text-gray-500 text-xs">Deadline</div><div class="font-semibold">30 Days</div></div></div><div class="flex gap-3"><button class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition flex items-center justify-center gap-2"
+        onclick="acceptTender('Software Development')"><i class="fas fa-check"></i>Accept </button><button class="flex-1 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center justify-center gap-2"
+        onclick="viewTenderDetails('Software Development')"><i class="fas fa-eye"></i>View Details </button></div></div><div class="card-dark rounded-xl p-6 glow-warning"><div class="flex items-center justify-between mb-4"><span class="px-3 py-1 bg-amber-600/20 text-amber-400 rounded-full text-sm">Pending Review</span><span class="text-gray-500 text-sm">5 days ago</span></div><h3 class="text-lg font-semibold mb-2">Consulting Services Agreement</h3><p class="text-gray-400 text-sm mb-4">Strategic consulting for DeFi protocol optimization and security audit preparation.</p><div class="grid grid-cols-2 gap-4 mb-4"><div><div class="text-gray-500 text-xs">Contract Value</div><div class="font-semibold">8.5 ETH</div></div><div><div class="text-gray-500 text-xs">Deadline</div><div class="font-semibold">14 Days</div></div></div><div class="flex gap-3"><button class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition flex items-center justify-center gap-2"
+        onclick="acceptTender('Consulting')"><i class="fas fa-check"></i>Accept </button><button class="flex-1 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center justify-center gap-2"
+        onclick="viewTenderDetails('Consulting')"><i class="fas fa-eye"></i>View Details </button></div></div></div></div>< !-- Tender Content - Accepted --><div id="tab-accepted" class="tab-content hidden"><div class="grid md:grid-cols-2 gap-6"><div class="card-dark rounded-xl p-6"><div class="flex items-center justify-between mb-4"><span class="px-3 py-1 bg-blue-600/20 text-blue-400 rounded-full text-sm">In Progress</span><span class="text-gray-500 text-sm">1 week ago</span></div><h3 class="text-lg font-semibold mb-2">API Integration Project</h3><p class="text-gray-400 text-sm mb-4">Building REST API endpoints for blockchain data aggregation service.</p><div class="flex items-center justify-between"><div class="font-semibold">12.0 ETH</div><button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-sm">Manage</button></div></div></div></div>< !-- Tender Content - Completed --><div id="tab-completed" class="tab-content hidden"><div class="grid md:grid-cols-2 gap-6"><div class="card-dark rounded-xl p-6"><div class="flex items-center justify-between mb-4"><span class="px-3 py-1 bg-emerald-600/20 text-emerald-400 rounded-full text-sm">Completed</span><span class="text-gray-500 text-sm">2 weeks ago</span></div><h3 class="text-lg font-semibold mb-2">Smart Contract Audit</h3><p class="text-gray-400 text-sm mb-4">Security audit for DeFi lending protocol.</p><div class="flex items-center justify-between"><div class="font-semibold text-emerald-400">10.0 ETH Released</div><button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-sm">View Report</button></div></div></div></div></section>< !-- Submit Proof Section --><section id="proofs" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Submit Proof Documents</h1><p class="text-gray-400">Upload verification documents to fulfill contract stipulations</p></div><div class="grid lg:grid-cols-2 gap-6"><div class="card-dark rounded-xl p-6"><h3 class="font-semibold mb-4">Upload Proof Document</h3><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Select Contract</label><select id="proofContractSelect"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="">Choose contract...</option><option value="1">0x7a25...4f2e - Service Agreement #1042</option><option value="2">0x3c89...12ab - Supply Contract #891</option></select></div><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Select Stipulation</label><select id="proofStipulationSelect"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="">Choose stipulation...</option><option value="1">Quality Inspection Report</option><option value="2">Delivery Confirmation</option></select></div><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Document Type</label><select id="proofDocTypeSelect"
+        class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="">Select type...</option><option value="pdf">PDF Document</option><option value="image">Image (JPG, PNG)</option><option value="signed">Digitally Signed Document</option></select></div><div class="mb-6"><label class="text-gray-400 text-sm block mb-2">Upload File</label><div id="fileUploadZone"
+        class="file-upload-zone border-2 border-dashed border-gray-700 rounded-xl p-8 text-center transition cursor-pointer"><i class="fas fa-cloud-upload-alt text-4xl text-gray-500 mb-3"></i><p class="text-gray-400 mb-2">Drag & drop your file here</p><p class="text-gray-500 text-sm">or click to browse</p><p id="selectedFileName" class="text-blue-400 text-sm mt-2 hidden"></p><input type="file" id="fileInput" class="hidden"
+        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"></div></div><button id="submitProofBtn"
+        class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center gap-2"><i class="fas fa-upload"></i>Submit Proof </button></div><div class="card-dark rounded-xl p-6"><h3 class="font-semibold mb-4">Submission History</h3><div class="space-y-4" id="proofHistory"><div class="bg-gray-900/50 rounded-lg p-4"><div class="flex items-center justify-between mb-2"><span class="font-medium">Proof of Delivery</span><span class="px-2 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs">Verified</span></div><div class="text-gray-400 text-sm mb-2">Contract: 0x7a25...4f2e</div><div class="flex items-center gap-4 text-xs text-gray-500"><span><i class="fas fa-file-pdf mr-1"></i>delivery_receipt.pdf</span><span><i class="fas fa-calendar mr-1"></i>Jan 15,
+        2024</span></div></div><div class="bg-gray-900/50 rounded-lg p-4"><div class="flex items-center justify-between mb-2"><span class="font-medium">Service Completion Certificate</span><span class="px-2 py-1 bg-amber-600/20 text-amber-400 rounded text-xs">Pending</span></div><div class="text-gray-400 text-sm mb-2">Contract: 0x3c89...12ab</div><div class="flex items-center gap-4 text-xs text-gray-500"><span><i class="fas fa-file-pdf mr-1"></i>completion_cert.pdf</span><span><i class="fas fa-calendar mr-1"></i>Jan 20,
+        2024</span></div></div></div></div></div></section>< !-- Transactions Section --><section id="transactions" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Transaction History</h1><p class="text-gray-400">View all your contract transactions and their status</p></div><div class="card-dark rounded-xl p-4 md:p-6"><div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-gray-800"><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Transaction</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Type</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4 hidden md:table-cell">Contract</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Value</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4">Status</th><th class="text-left text-gray-400 text-sm font-medium py-3 px-4 hidden md:table-cell">Time</th></tr></thead><tbody><tr class="border-b border-gray-800 hover:bg-gray-900/30 cursor-pointer"
+        onclick="viewTransaction('0xabc1...def2')"><td class="py-4 px-4"><div class="mono text-sm text-blue-400">0xabc1...def2</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs">Release</span></td><td class="py-4 px-4 mono text-sm hidden md:table-cell">0x7a25...4f2e</td><td class="py-4 px-4">2.5 ETH</td><td class="py-4 px-4"><span class="flex items-center gap-2 text-emerald-400"><i class="fas fa-check-circle"></i><span class="hidden md:inline">Confirmed</span></span></td><td class="py-4 px-4 text-gray-400 hidden md:table-cell">2 hours ago</td></tr><tr class="border-b border-gray-800 hover:bg-gray-900/30 cursor-pointer"
+        onclick="viewTransaction('0x123a...456b')"><td class="py-4 px-4"><div class="mono text-sm text-blue-400">0x123a...456b</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-blue-600/20 text-blue-400 rounded text-xs">Proof Submit</span></td><td class="py-4 px-4 mono text-sm hidden md:table-cell">0x3c89...12ab</td><td class="py-4 px-4">-</td><td class="py-4 px-4"><span class="flex items-center gap-2 text-emerald-400"><i class="fas fa-check-circle"></i><span class="hidden md:inline">Confirmed</span></span></td><td class="py-4 px-4 text-gray-400 hidden md:table-cell">1 day ago</td></tr><tr class="hover:bg-gray-900/30 cursor-pointer"
+        onclick="viewTransaction('0x789c...012d')"><td class="py-4 px-4"><div class="mono text-sm text-blue-400">0x789c...012d</div></td><td class="py-4 px-4"><span class="px-2 py-1 bg-cyan-600/20 text-cyan-400 rounded text-xs">Accept Tender</span></td><td class="py-4 px-4 mono text-sm hidden md:table-cell">0x9f12...78cd</td><td class="py-4 px-4">5.5 ETH</td><td class="py-4 px-4"><span class="flex items-center gap-2 text-emerald-400"><i class="fas fa-check-circle"></i><span class="hidden md:inline">Confirmed</span></span></td><td class="py-4 px-4 text-gray-400 hidden md:table-cell">3 days ago</td></tr></tbody></table></div></div></section>< !-- Audit Log Section --><section id="audit" class="section-content hidden"><div class="mb-6"><h1 class="text-2xl font-bold mb-2">Audit Log</h1><p class="text-gray-400">Complete activity log for all contract interactions</p></div><div class="card-dark rounded-xl p-6"><div class="flex flex-wrap gap-4 mb-6"><input type="date"
+        class="bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"><select class="bg-gray-900/80 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"><option value="">All Actions</option><option value="proof">Proof Submissions</option><option value="release">Releases</option><option value="tender">Tenders</option><option value="dispute">Disputes</option></select><button class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm transition"><i class="fas fa-filter mr-2"></i>Apply Filter </button></div><div class="space-y-4"><div class="flex items-start gap-4 p-4 bg-gray-900/30 rounded-lg"><div class="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-check text-emerald-400"></i></div><div class="flex-1"><div class="flex items-center justify-between mb-1"><span class="font-medium">Proof Verified</span><span class="text-gray-500 text-sm">2 hours ago</span></div><p class="text-gray-400 text-sm">Proof of Delivery document was verified for contract 0x7a25...4f2e</p><div class="mt-2 mono text-xs text-gray-500">TX: 0xabc123...def456</div></div></div><div class="flex items-start gap-4 p-4 bg-gray-900/30 rounded-lg"><div class="w-10 h-10 bg-blue-600/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-upload text-blue-400"></i></div><div class="flex-1"><div class="flex items-center justify-between mb-1"><span class="font-medium">Proof Submitted</span><span class="text-gray-500 text-sm">1 day ago</span></div><p class="text-gray-400 text-sm">Service Completion Certificate submitted for contract 0x3c89...12ab</p><div class="mt-2 mono text-xs text-gray-500">TX: 0x789abc...123def</div></div></div><div class="flex items-start gap-4 p-4 bg-gray-900/30 rounded-lg"><div class="w-10 h-10 bg-cyan-600/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-gavel text-cyan-400"></i></div><div class="flex-1"><div class="flex items-center justify-between mb-1"><span class="font-medium">Tender Accepted</span><span class="text-gray-500 text-sm">3 days ago</span></div><p class="text-gray-400 text-sm">License Agreement #445 tender accepted with value of 5.5 ETH</p><div class="mt-2 mono text-xs text-gray-500">TX: 0x456def...789abc</div></div></div></div></div></section></main></div>< !-- Toast Notification --><div id="toast"
+
+        class="fixed bottom-4 right-4 px-6 py-3 bg-gray-900 border border-gray-700 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"><div class="flex items-center gap-3"><i id="toastIcon" class="fas fa-check-circle text-emerald-400"></i><span id="toastMessage">Action completed successfully</span></div></div>< !-- ABI Modal --><div id="abiModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4"><div class="bg-gray-900 border border-gray-700 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-hidden"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h3 class="font-semibold">Contract ABI</h3><button onclick="closeAbiModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button></div><div class="p-4 overflow-auto max-h-[60vh]"><pre class="mono text-sm text-gray-300 bg-black rounded-lg p-4 overflow-x-auto">[ {
+
+            "name": "getBalance",
+            "type": "function",
+            "stateMutability": "view",
+            "inputs": [],
+            "outputs": [ {
+                "type": "uint256"
+            }
+
+            ]
+        }
+
+        ,
+        {
+
+        "name": "submitProof",
+        "type": "function",
+        "stateMutability": "nonpayable",
+        "inputs": [ {
+            "name": "documentHash", "type": "bytes32"
+        }
+
+        ],
+        "outputs": []
+        }
+
+        ,
+        {
+
+        "name": "requestRelease",
+        "type": "function",
+        "stateMutability": "nonpayable",
+        "inputs": [ {
+            "name": "amount", "type": "uint256"
+        }
+
+        ],
+        "outputs": []
+        }
+
+        ]</pre></div></div></div>< !-- Register Contract Modal --><div id="registerModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4"><div class="bg-gray-900 border border-gray-700 rounded-xl max-w-lg w-full max-h-[90vh] overflow-hidden"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h3 class="font-semibold flex items-center gap-2"><i class="fas fa-plus-circle text-blue-400"></i>Register New Contract </h3><button onclick="closeRegisterModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button></div><div class="p-6">< !-- Step 1: Enter Address --><div id="registerStep1"><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Contract Address</label><input type="text" id="registerAddressInput" placeholder="0x..."
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 mono text-sm"></div><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Network</label><select id="registerNetworkSelect"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"><option value="1">Ethereum Mainnet</option><option value="137">Polygon PoS</option><option value="56">BSC</option><option value="43114">Avalanche</option><option value="42161">Arbitrum One</option><option value="10">Optimism</option><option value="8453">Base</option></select></div><button id="lookupContractBtn"
+        class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"><i class="fas fa-search"></i>Lookup Contract </button></div>< !-- Step 2: Verify & Register --><div id="registerStep2" class="hidden"><div class="bg-gray-800/50 rounded-lg p-4 mb-4"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 bg-blue-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-file-contract text-blue-400"></i></div><div><div class="font-semibold" id="regContractName">SOVR Escrow Contract</div><div class="mono text-sm text-gray-400" id="regContractAddr">0x1234...5678</div></div></div><div class="grid grid-cols-2 gap-3 text-sm"><div><span class="text-gray-500">Balance:</span><span class="text-emerald-400 font-semibold" id="regBalance">5.0 ETH</span></div><div><span class="text-gray-500">Network:</span><span id="regNetwork">Ethereum</span></div></div></div>< !-- Beneficiary Check --><div id="beneficiaryCheck"
+        class="bg-emerald-600/10 border border-emerald-600/30 rounded-lg p-4 mb-4"><div class="flex items-center gap-3"><i class="fas fa-check-circle text-emerald-400 text-xl"></i><div><div class="font-medium text-emerald-400">You are the Beneficiary</div><div class="text-sm text-gray-400">Your wallet is registered as the beneficiary on this contract</div></div></div></div><div id="beneficiaryFail" class="hidden bg-red-600/10 border border-red-600/30 rounded-lg p-4 mb-4"><div class="flex items-center gap-3"><i class="fas fa-times-circle text-red-400 text-xl"></i><div><div class="font-medium text-red-400">Not Authorized</div><div class="text-sm text-gray-400">Your wallet is not the beneficiary on this contract </div></div></div></div><div class="mb-4"><label class="text-gray-400 text-sm block mb-2">Contract Name (optional)</label><input type="text" id="registerNameInput" placeholder="e.g., Supply Agreement #123"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm"></div><div class="flex gap-3"><button onclick="backToStep1()"
+        class="flex-1 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"><i class="fas fa-arrow-left"></i>Back </button><button id="confirmRegisterBtn"
+        class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"><i class="fas fa-plus"></i>Register Contract </button></div></div></div></div></div>< !-- Tender Details Modal --><div id="tenderModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4"><div class="bg-gray-900 border border-gray-700 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-hidden"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h3 class="font-semibold flex items-center gap-2"><i class="fas fa-gavel text-amber-400"></i>Tender Details </h3><button onclick="closeTenderModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button></div><div class="p-6" id="tenderModalContent">< !-- Content dynamically loaded --></div></div></div>< !-- Accept Tender Confirmation Modal --><div id="acceptModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4"><div class="bg-gray-900 border border-gray-700 rounded-xl max-w-md w-full"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h3 class="font-semibold">Accept Tender</h3><button onclick="closeAcceptModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button></div><div class="p-6"><div class="text-center mb-6"><div class="w-16 h-16 bg-emerald-600/20 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fas fa-handshake text-emerald-400 text-2xl"></i></div><h4 class="text-lg font-semibold mb-2" id="acceptTenderName">Software Development Services</h4><p class="text-gray-400 text-sm">Are you sure you want to accept this tender? This will create an active escrow contract.</p></div><div class="bg-gray-800/50 rounded-lg p-4 mb-6"><div class="grid grid-cols-2 gap-4 text-sm"><div><span class="text-gray-500">Value:</span><span class="font-semibold text-emerald-400" id="acceptTenderValue">15.0 ETH</span></div><div><span class="text-gray-500">Deadline:</span><span class="font-semibold" id="acceptTenderDeadline">30 Days</span></div></div></div><div class="flex gap-3"><button onclick="closeAcceptModal()"
+        class="flex-1 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg font-semibold transition-all">Cancel </button><button id="confirmAcceptBtn"
+        class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"><i class="fas fa-check"></i>Confirm Accept </button></div></div></div></div><script> // ============ STATE MANAGEMENT ============
+        let isConnected=false;
+        let connectedAddress=null;
+        let selectedFunction=null;
+        let currentContract=null;
+        let currentTender=null;
+
+        // Contract Data Store
+        let contracts=[ {
+
+            id: 1,
+            address: '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D',
+            shortAddress: '0x7a25...4f2e',
+            name: 'Service Agreement #1042',
+            network: 'ethereum',
+            networkId: '1',
+            value: '5.0 ETH',
+            valueUsd: '$12,500',
+            status: 'pending',
+            statusText: 'Pending Proof',
+            stipulations: {
+                completed: 1, total: 2
+            }
+        }
+
+        ,
+        {
+
+        id: 2,
+        address: '0x3c89a1D1e59e03c9f0F1AaC0b2Db4e0a8c2F1234',
+        shortAddress: '0x3c89...12ab',
+        name: 'Supply Contract #891',
+        network: 'polygon',
+        networkId: '137',
+        value: '2,500 MATIC',
+        valueUsd: '$2,875',
+        status: 'ready',
+        statusText: 'Ready to Release',
+        stipulations: {
+            completed: 2, total: 2
+        }
+        }
+
+        ,
+        {
+
+        id: 3,
+        address: '0x9f12a5E7b3c8D4f6A1e2B3c4D5e6F7a8B9c0D1e2',
+        shortAddress: '0x9f12...78cd',
+        name: 'License Agreement #445',
+        network: 'arbitrum',
+        networkId: '42161',
+        value: '5.5 ETH',
+        valueUsd: '$13,750',
+        status: 'progress',
+        statusText: 'In Progress',
+        stipulations: {
+            completed: 0, total: 3
+        }
+        }
+
+        ];
+
+        // Tender Data Store
+        let tenders= {
+            pending: [ {
+                id: 1,
+                    name: 'Software Development Services',
+                    description: 'Development of custom blockchain integration for supply chain management system.',
+                    value: '15.0 ETH',
+                    valueUsd: '$37,500',
+                    deadline: '30 Days',
+                    daysAgo: '2 days ago',
+                    depositor: '0x8B3a...f92d',
+                    network: 'ethereum',
+                    networkId: '1',
+                    stipulations: ['Proof of Delivery', 'Code Review Approval', 'Security Audit']
+            }
+
+            ,
+            {
+            id: 2,
+                name: 'Consulting Services Agreement',
+                description: 'Strategic consulting for DeFi protocol optimization and security audit preparation.',
+                value: '8.5 ETH',
+                valueUsd: '$21,250',
+                deadline: '14 Days',
+                daysAgo: '5 days ago',
+                depositor: '0x2F1c...a83e',
+                network: 'ethereum',
+                networkId: '1',
+                stipulations: ['Milestone Report', 'Final Documentation']
+        }
+
+        ],
+        accepted: [ {
+            id: 3,
+                name: 'API Integration Project',
+                description: 'Building REST API endpoints for blockchain data aggregation service.',
+                value: '12.0 ETH',
+                valueUsd: '$30,000',
+                deadline: '45 Days',
+                daysAgo: '1 week ago',
+                depositor: '0x5D4e...b72c',
+                network: 'ethereum',
+                networkId: '1',
+                contractAddress: '0xabc1...def2'
+        }
+
+        ],
+        completed: [ {
+            id: 4,
+                name: 'Smart Contract Audit',
+                description: 'Security audit for DeFi lending protocol.',
+                value: '10.0 ETH',
+                valueUsd: '$25,000',
+                completedDate: '2 weeks ago',
+                depositor: '0x9A3b...c45d'
+        }
+
+        ]
+        }
+
+        ;
+
+        // Network info
+        const networkInfo= {
+            '1': {
+                name: 'Ethereum', logo: 'https://cryptologos.cc/logos/ethereum-eth-logo.svg', symbol: 'ETH'
+            }
+
+            ,
+            '137': {
+                name: 'Polygon', logo: 'https://cryptologos.cc/logos/polygon-matic-logo.svg', symbol: 'MATIC'
+            }
+
+            ,
+            '56': {
+                name: 'BSC', logo: 'https://cryptologos.cc/logos/bnb-bnb-logo.svg', symbol: 'BNB'
+            }
+
+            ,
+            '43114': {
+                name: 'Avalanche', logo: 'https://cryptologos.cc/logos/avalanche-avax-logo.svg', symbol: 'AVAX'
+            }
+
+            ,
+            '42161': {
+                name: 'Arbitrum', logo: 'https://cryptologos.cc/logos/arbitrum-arb-logo.svg', symbol: 'ETH'
+            }
+
+            ,
+            '10': {
+                name: 'Optimism', logo: 'https://cryptologos.cc/logos/optimism-ethereum-op-logo.svg', symbol: 'ETH'
+            }
+
+            ,
+            '8453': {
+                name: 'Base', logo: 'https://raw.githubusercontent.com/base-org/brand-kit/main/logo/symbol/Base_Symbol_Blue.svg', symbol: 'ETH'
+            }
+        }
+
+        ;
+
+        // ============ WALLET CONNECTION ============
+        const connectWalletBtn=document.getElementById('connectWallet');
+        const walletBtnText=document.getElementById('walletBtnText');
+        const walletAddress=document.getElementById('walletAddress');
+
+        connectWalletBtn.addEventListener('click', async ()=> {
+                if (isConnected) {
+                    isConnected=false;
+                    walletBtnText.textContent='Connect Wallet';
+                    walletAddress.textContent='Not Connected';
+                    showToast('Wallet disconnected', 'info');
+                    return;
+                }
+
+                if (typeof window.ethereum !=='undefined') {
+                    try {
+                        const accounts=await window.ethereum.request({
+                            method: 'eth_requestAccounts'
+                        });
+                    const address=accounts[0];
+
+                    const shortAddress=`$ {
+                        address.slice(0, 6)
+                    }
+
+                    ...$ {
+                        address.slice(-4)
+                    }
+
+                    `;
+                    walletBtnText.textContent='Disconnect';
+                    walletAddress.textContent=shortAddress;
+                    isConnected=true;
+
+                    addConsoleMessage(`Wallet connected: $ {
+                            shortAddress
+                        }
+
+                        `, 'success');
+                    showToast('Wallet connected successfully', 'success');
+                }
+
+                catch (error) {
+                    addConsoleMessage('Connection rejected by user', 'error');
+                    showToast('Connection rejected', 'error');
+                }
+            }
+
+            else {
+                showToast('Please install MetaMask', 'error');
+            }
+        });
+
+        // ============ MOBILE MENU ============
+        const mobileMenuBtn=document.getElementById('mobileMenuBtn');
+        const sidebar=document.getElementById('sidebar');
+        const mobileMenuOverlay=document.getElementById('mobileMenuOverlay');
+
+        mobileMenuBtn.addEventListener('click', ()=> {
+                sidebar.classList.toggle('hidden');
+                mobileMenuOverlay.classList.toggle('hidden');
+            });
+
+        function closeMobileMenu() {
+            sidebar.classList.add('hidden');
+            mobileMenuOverlay.classList.add('hidden');
+        }
+
+        // ============ NAVIGATION ============
+        function navigateTo(section) {
+            document.querySelectorAll('.sidebar-item').forEach(i=> i.classList.remove('active'));
+            const targetItem=document.querySelector(`.sidebar-item[data-section="${section}"]`);
+            if (targetItem) targetItem.classList.add('active');
+
+            document.querySelectorAll('.section-content').forEach(s=> s.classList.add('hidden'));
+            const targetSection=document.getElementById(section);
+            if (targetSection) targetSection.classList.remove('hidden');
+
+            closeMobileMenu();
+        }
+
+        document.querySelectorAll('.sidebar-item').forEach(item=> {
+                item.addEventListener('click', (e)=> {
+                        e.preventDefault();
+                        navigateTo(item.dataset.section);
+                    });
+            });
+
+        // ============ CONTRACT LOOKUP ============
+        const lookupBtn=document.getElementById('lookupBtn');
+        const contractAddressInput=document.getElementById('contractAddressInput');
+        const contractDetails=document.getElementById('contractDetails');
+
+        lookupBtn.addEventListener('click', ()=> {
+                const address=contractAddressInput.value.trim();
+
+                if (address && address.startsWith ('0x') && address.length >=10) {
+                    contractDetails.classList.remove('hidden');
+
+                    const shortAddr=`$ {
+                        address.slice(0, 6)
+                    }
+
+                    ...$ {
+                        address.slice(-4)
+                    }
+
+                    `;
+                    document.getElementById('displayAddress').textContent=shortAddr;
+                    document.querySelector('.copy-btn').dataset.copy=address;
+                    currentContract=address;
+
+                    addConsoleMessage(`Fetching contract: $ {
+                            address
+                        }
+
+                        `, 'info');
+
+                    setTimeout(()=> {
+                            addConsoleMessage('Contract verified successfully', 'success');
+                            showToast('Contract loaded', 'success');
+                        }
+
+                        , 1000);
+                }
+
+                else {
+                    showToast('Please enter a valid contract address', 'error');
+                }
+            });
+
+        // Enter key for lookup
+        contractAddressInput.addEventListener('keypress', (e)=> {
+                if (e.key==='Enter') lookupBtn.click();
+            });
+
+        // ============ PASTE BUTTON ============
+        document.getElementById('pasteBtn').addEventListener('click', async ()=> {
+                try {
+                    const text=await navigator.clipboard.readText();
+                    contractAddressInput.value=text;
+                    showToast('Address pasted', 'success');
+                }
+
+                catch (err) {
+                    showToast('Failed to read clipboard', 'error');
+                }
+            });
+
+        // ============ COPY TO CLIPBOARD ============
+        function copyToClipboard(btn) {
+            const text=btn.dataset.copy || btn.previousElementSibling?.textContent;
+
+            if (text) {
+                navigator.clipboard.writeText(text);
+                showToast('Copied to clipboard', 'success');
+            }
+        }
+
+        // ============ VIEW CONTRACT ============
+        function viewContract(address) {
+            contractAddressInput.value=address;
+            lookupBtn.click();
+            navigateTo('dashboard');
+        }
+
+        // ============ CONTRACT ROW ACTIONS ============
+        document.querySelectorAll('.view-contract-btn').forEach(btn=> {
+                btn.addEventListener('click', (e)=> {
+                        e.stopPropagation();
+                        const row=btn.closest('.contract-row');
+                        const address=row.dataset.address;
+                        viewContract(address);
+                    });
+            });
+
+        document.querySelectorAll('.open-console-btn').forEach(btn=> {
+                btn.addEventListener('click', (e)=> {
+                        e.stopPropagation();
+                        const row=btn.closest('.contract-row');
+                        const address=row.querySelector('.mono').textContent;
+                        document.getElementById('consoleContractSelect').value=address;
+                        navigateTo('actions');
+
+                        addConsoleMessage(`Contract selected: $ {
+                                address
+                            }
+
+                            `, 'info');
+                    });
+            });
+
+        document.querySelectorAll('.contract-row').forEach(row=> {
+                row.addEventListener('click', ()=> {
+                        const address=row.dataset.address;
+                        viewContract(address);
+                    });
+            });
+
+        // ============ CONSOLE FUNCTIONS ============
+        const consoleOutput=document.getElementById('consoleOutput');
+        const executeBtn=document.getElementById('executeBtn');
+        const functionParams=document.getElementById('functionParams');
+        const paramInputs=document.getElementById('paramInputs');
+
+        function addConsoleMessage(message, type='info') {
+            const colors= {
+                info: 'text-blue-400',
+                    success: 'text-emerald-400',
+                    error: 'text-red-400',
+                    warning: 'text-amber-400'
+            }
+
+            ;
+            const line=document.createElement('div');
+
+            line.className=`$ {
+                colors[type]
+            }
+
+            mb-1`;
+
+            line.textContent=`>$ {
+                message
+            }
+
+            `;
+            consoleOutput.appendChild(line);
+            consoleOutput.scrollTop=consoleOutput.scrollHeight;
+        }
+
+        document.getElementById('clearConsole').addEventListener('click', ()=> {
+                consoleOutput.innerHTML='<div class="text-gray-500 mb-2">> Console cleared</div>';
+                showToast('Console cleared', 'info');
+            });
+
+        // ============ FUNCTION SELECTION ============
+        document.querySelectorAll('.function-btn').forEach(btn=> {
+                btn.addEventListener('click', ()=> {
+                        const func=btn.dataset.function;
+                        selectedFunction=func;
+                        executeBtn.disabled=false;
+
+                        document.querySelectorAll('.function-btn').forEach(b=> b.classList.remove('ring-2', 'ring-blue-500'));
+                        btn.classList.add('ring-2', 'ring-blue-500');
+
+                        if (func==='submitProof' || func==='raiseDispute') {
+                            functionParams.classList.remove('hidden');
+                            paramInputs.innerHTML=` <div> <label class="text-gray-400 text-sm block mb-1" >Document Hash (bytes32)</label> <input type="text" id="paramDocHash" placeholder="0x..." class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-3 py-2 text-white mono text-sm focus:outline-none focus:border-blue-500" > </div> `;
+                        }
+
+                        else if (func==='requestRelease') {
+                            functionParams.classList.remove('hidden');
+                            paramInputs.innerHTML=` <div> <label class="text-gray-400 text-sm block mb-1" >Amount (ETH)</label> <input type="text" id="paramAmount" placeholder="0.0" class="w-full bg-gray-900/80 border border-gray-700 rounded-lg px-3 py-2 text-white mono text-sm focus:outline-none focus:border-blue-500" > </div> `;
+                        }
+
+                        else {
+                            functionParams.classList.add('hidden');
+                        }
+
+                        addConsoleMessage(`Selected function: $ {
+                                func
+                            }
+
+                            ()`, 'info');
+                    });
+            });
+
+        // ============ EXECUTE FUNCTION ============
+        executeBtn.addEventListener('click', ()=> {
+                if ( !selectedFunction) return;
+
+                const contractSelect=document.getElementById('consoleContractSelect');
+
+                if ( !contractSelect.value) {
+                    showToast('Please select a contract first', 'error');
+                    return;
+                }
+
+                addConsoleMessage(`Executing $ {
+                        selectedFunction
+                    }
+
+                    ()...`, 'warning');
+
+                setTimeout(()=> {
+                        if (selectedFunction==='getBalance') {
+                            addConsoleMessage('Result: 5000000000000000000 (5.0 ETH)', 'success');
+                        }
+
+                        else if (selectedFunction==='getStipulations') {
+                            addConsoleMessage('Result: [{ id: 1, type: "delivery", verified: true }, { id: 2, type: "quality", verified: false }]', 'success');
+                        }
+
+                        else {
+                            addConsoleMessage('Transaction submitted. Waiting for confirmation...', 'info');
+
+                            setTimeout(()=> {
+                                    addConsoleMessage('Transaction confirmed! Hash: 0xabc...def', 'success');
+                                    showToast('Transaction confirmed', 'success');
+                                }
+
+                                , 2000);
+                        }
+                    }
+
+                    , 1500);
+            });
+
+        // ============ VIEW ABI ============
+        document.getElementById('viewAbiBtn').addEventListener('click', ()=> {
+                document.getElementById('abiModal').classList.remove('hidden');
+            });
+
+        function closeAbiModal() {
+            document.getElementById('abiModal').classList.add('hidden');
+        }
+
+        // ============ NETWORK CHANGE ============
+        document.getElementById('networkSelect').addEventListener('change', (e)=> {
+                const networks= {
+                    '1': 'Ethereum Mainnet',
+                    '137': 'Polygon PoS',
+                    '56': 'BSC',
+                    '43114': 'Avalanche',
+                    '42161': 'Arbitrum One',
+                    '10': 'Optimism',
+                    '8453': 'Base'
+                }
+
+                ;
+
+                addConsoleMessage(`Switched to $ {
+                        networks[e.target.value]
+                    }
+
+                    `, 'info');
+
+                showToast(`Network: $ {
+                        networks[e.target.value]
+                    }
+
+                    `, 'info');
+            });
+
+        // ============ TENDER TABS ============
+        document.querySelectorAll('.tab-btn').forEach(btn=> {
+                btn.addEventListener('click', ()=> {
+                        document.querySelectorAll('.tab-btn').forEach(b=> {
+                                b.classList.remove('active');
+                                b.classList.add('bg-gray-800/50');
+                            });
+                        btn.classList.add('active');
+                        btn.classList.remove('bg-gray-800/50');
+
+                        document.querySelectorAll('.tab-content').forEach(c=> c.classList.add('hidden'));
+
+                        document.getElementById(`tab-$ {
+                                btn.dataset.tab
+                            }
+
+                            `).classList.remove('hidden');
+                    });
+            });
+
+        // ============ TENDER ACTIONS ============
+        function acceptTender(name) {
+            showToast(`Accepting tender: $ {
+                    name
+                }
+
+                `, 'info');
+
+            addConsoleMessage(`Accepting tender: $ {
+                    name
+                }
+
+                ...`, 'warning');
+
+            setTimeout(()=> {
+                    addConsoleMessage('Tender accepted successfully!', 'success');
+                    showToast('Tender accepted!', 'success');
+                }
+
+                , 2000);
+        }
+
+        function viewTenderDetails(name) {
+            showToast(`Loading details for: $ {
+                    name
+                }
+
+                `, 'info');
+        }
+
+        // ============ REQUEST RELEASE ============
+        function requestRelease() {
+            if ( !isConnected) {
+                showToast('Please connect your wallet first', 'error');
+                return;
+            }
+
+            addConsoleMessage('Requesting fund release...', 'warning');
+
+            setTimeout(()=> {
+                    addConsoleMessage('Release request submitted!', 'success');
+                    showToast('Release requested', 'success');
+                }
+
+                , 2000);
+        }
+
+        // ============ FILE UPLOAD ============
+        const fileUploadZone=document.getElementById('fileUploadZone');
+        const fileInput=document.getElementById('fileInput');
+        const selectedFileName=document.getElementById('selectedFileName');
+
+        fileUploadZone.addEventListener('click', ()=> fileInput.click());
+
+        fileUploadZone.addEventListener('dragover', (e)=> {
+                e.preventDefault();
+                fileUploadZone.classList.add('border-blue-500', 'bg-blue-600/10');
+            });
+
+        fileUploadZone.addEventListener('dragleave', ()=> {
+                fileUploadZone.classList.remove('border-blue-500', 'bg-blue-600/10');
+            });
+
+        fileUploadZone.addEventListener('drop', (e)=> {
+                e.preventDefault();
+                fileUploadZone.classList.remove('border-blue-500', 'bg-blue-600/10');
+                const file=e.dataTransfer.files[0];
+                if (file) handleFileSelect(file);
+            });
+
+        fileInput.addEventListener('change', (e)=> {
+                if (e.target.files[0]) handleFileSelect(e.target.files[0]);
+            });
+
+        function handleFileSelect(file) {
+            selectedFileName.textContent=file.name;
+            selectedFileName.classList.remove('hidden');
+
+            showToast(`File selected: $ {
+                    file.name
+                }
+
+                `, 'success');
+        }
+
+        // ============ SUBMIT PROOF ============
+        document.getElementById('submitProofBtn').addEventListener('click', ()=> {
+                const contract=document.getElementById('proofContractSelect').value;
+                const stipulation=document.getElementById('proofStipulationSelect').value;
+                const docType=document.getElementById('proofDocTypeSelect').value;
+
+                if ( !contract || !stipulation || !docType) {
+                    showToast('Please fill in all fields', 'error');
+                    return;
+                }
+
+                if ( !selectedFileName.textContent) {
+                    showToast('Please select a file', 'error');
+                    return;
+                }
+
+                showToast('Submitting proof...', 'info');
+                addConsoleMessage('Uploading proof document...', 'warning');
+
+                setTimeout(()=> {
+                        addConsoleMessage('Proof submitted successfully!', 'success');
+                        showToast('Proof submitted!', 'success');
+                    }
+
+                    , 2000);
+            });
+
+        // ============ VERIFY CONTRACT ============
+        document.getElementById('verifyBtn').addEventListener('click', ()=> {
+                const address=document.getElementById('verifyAddressInput').value.trim();
+
+                if (address && address.startsWith ('0x')) {
+                    showToast('Verifying contract...', 'info');
+
+                    setTimeout(()=> {
+                            document.getElementById('verifyResult').classList.remove('hidden');
+                            showToast('Contract verified!', 'success');
+                        }
+
+                        , 1500);
+                }
+
+                else {
+                    showToast('Please enter a valid address', 'error');
+                }
+            });
+
+        // ============ VIEW TRANSACTION ============
+        function viewTransaction(hash) {
+            showToast(`Transaction: $ {
+                    hash
+                }
+
+                `, 'info');
+        }
+
+        // ============ VIEW ON EXPLORER ============
+        document.getElementById('viewExplorerBtn').addEventListener('click', ()=> {
+                const network=document.getElementById('networkSelect').value;
+
+                const explorers= {
+                    '1': 'https://etherscan.io/address/',
+                    '137': 'https://polygonscan.com/address/',
+                    '56': 'https://bscscan.com/address/',
+                    '43114': 'https://snowtrace.io/address/',
+                    '42161': 'https://arbiscan.io/address/',
+                    '10': 'https://optimistic.etherscan.io/address/',
+                    '8453': 'https://basescan.org/address/'
+                }
+
+                ;
+
+                if (currentContract) {
+                    window.open(explorers[network] + currentContract, '_blank');
+                }
+            });
+
+        // ============ TOAST NOTIFICATIONS ============
+        function showToast(message, type='info') {
+            const toast=document.getElementById('toast');
+            const toastIcon=document.getElementById('toastIcon');
+            const toastMessage=document.getElementById('toastMessage');
+
+            const icons= {
+                success: 'fa-check-circle text-emerald-400',
+                    error: 'fa-exclamation-circle text-red-400',
+                    warning: 'fa-exclamation-triangle text-amber-400',
+                    info: 'fa-info-circle text-blue-400'
+            }
+
+            ;
+
+            toastIcon.className=`fas $ {
+                icons[type]
+            }
+
+            `;
+            toastMessage.textContent=message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+
+            setTimeout(()=> {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }
+
+                , 3000);
+        }
+
+        // ============ KEYBOARD SHORTCUTS ============
+        document.addEventListener('keydown', (e)=> {
+                if (e.key==='Escape') {
+                    closeAbiModal();
+                    closeMobileMenu();
+                }
+            });
+
+        // ============ REGISTER CONTRACT MODAL ============
+        function openRegisterModal() {
+            document.getElementById('registerModal').classList.remove('hidden');
+            document.getElementById('registerStep1').classList.remove('hidden');
+            document.getElementById('registerStep2').classList.add('hidden');
+            document.getElementById('registerAddressInput').value='';
+            document.getElementById('registerNameInput').value='';
+        }
+
+        function closeRegisterModal() {
+            document.getElementById('registerModal').classList.add('hidden');
+        }
+
+        function backToStep1() {
+            document.getElementById('registerStep1').classList.remove('hidden');
+            document.getElementById('registerStep2').classList.add('hidden');
+        }
+
+        // Lookup contract for registration
+        document.getElementById('lookupContractBtn').addEventListener('click', ()=> {
+                const address=document.getElementById('registerAddressInput').value.trim();
+                const networkId=document.getElementById('registerNetworkSelect').value;
+
+                if ( !address || !address.startsWith ('0x') || address.length < 10) {
+                    showToast('Please enter a valid contract address', 'error');
+                    return;
+                }
+
+                showToast('Looking up contract...', 'info');
+
+                addConsoleMessage(`Looking up contract: $ {
+                        address
+                    }
+
+                    `, 'info');
+
+                // Simulate blockchain lookup
+                setTimeout(()=> {
+                        const network=networkInfo[networkId];
+
+                        const shortAddr=`$ {
+                            address.slice(0, 6)
+                        }
+
+                        ...$ {
+                            address.slice(-4)
+                        }
+
+                        `;
+
+                        document.getElementById('regContractName').textContent='SOVR Escrow Contract v2.1';
+                        document.getElementById('regContractAddr').textContent=shortAddr;
+
+                        document.getElementById('regBalance').textContent=`$ {
+                            (Math.random() * 10 + 1).toFixed(2)
+                        }
+
+                        $ {
+                            network.symbol
+                        }
+
+                        `;
+                        document.getElementById('regNetwork').textContent=network.name;
+
+                        // Show step 2
+                        document.getElementById('registerStep1').classList.add('hidden');
+                        document.getElementById('registerStep2').classList.remove('hidden');
+
+                        // Simulate beneficiary check (always pass for demo)
+                        document.getElementById('beneficiaryCheck').classList.remove('hidden');
+                        document.getElementById('beneficiaryFail').classList.add('hidden');
+
+                        addConsoleMessage('Contract found! Verifying beneficiary...', 'success');
+                    }
+
+                    , 1500);
+            });
+
+        // Confirm registration
+        document.getElementById('confirmRegisterBtn').addEventListener('click', ()=> {
+                const address=document.getElementById('registerAddressInput').value.trim();
+                const networkId=document.getElementById('registerNetworkSelect').value;
+                const customName=document.getElementById('registerNameInput').value.trim();
+                const network=networkInfo[networkId];
+
+                const shortAddr=`$ {
+                    address.slice(0, 6)
+                }
+
+                ...$ {
+                    address.slice(-4)
+                }
+
+                `;
+                const balance=document.getElementById('regBalance').textContent;
+
+                // Create new contract entry
+                const newContract= {
+
+                    id: contracts.length + 1,
+                    address: address,
+                    shortAddress: shortAddr,
+                    name: customName || `Escrow Contract #$ {
+                        contracts.length + 1000
+                    }
+
+                    `,
+                    network: network.name.toLowerCase(),
+                    networkId: networkId,
+                    value: balance,
+                    valueUsd: `$ {
+                        (parseFloat(balance) * 2500).toLocaleString()
+                    }
+
+                    `,
+                    status: 'progress',
+                    statusText: 'In Progress',
+                    stipulations: {
+                        completed: 0, total: 2
+                    }
+                }
+
+                ;
+
+                contracts.push(newContract);
+
+                // Update UI
+                updateContractsUI();
+                updateDashboardStats();
+
+                closeRegisterModal();
+                showToast('Contract registered successfully!', 'success');
+
+                addConsoleMessage(`Contract registered: $ {
+                        shortAddr
+                    }
+
+                    `, 'success');
+                navigateTo('contracts');
+            });
+
+        // ============ TENDER FLOW ============
+        function acceptTender(name) {
+            const tender=tenders.pending.find(t=> t.name===name);
+
+            if ( !tender) {
+                showToast('Tender not found', 'error');
+                return;
+            }
+
+            currentTender=tender;
+            document.getElementById('acceptTenderName').textContent=tender.name;
+            document.getElementById('acceptTenderValue').textContent=tender.value;
+            document.getElementById('acceptTenderDeadline').textContent=tender.deadline;
+            document.getElementById('acceptModal').classList.remove('hidden');
+        }
+
+        function closeAcceptModal() {
+            document.getElementById('acceptModal').classList.add('hidden');
+            currentTender=null;
+        }
+
+        // Confirm accept tender
+        document.getElementById('confirmAcceptBtn').addEventListener('click', ()=> {
+                if ( !currentTender) return;
+
+                showToast('Processing tender acceptance...', 'info');
+
+                addConsoleMessage(`Accepting tender: $ {
+                        currentTender.name
+                    }
+
+                    ...`, 'warning');
+
+                setTimeout(()=> {
+                        // Generate contract address
+                        const contractAddr='0x' + Math.random().toString(16).slice(2, 42);
+
+                        const shortAddr=`$ {
+                            contractAddr.slice(0, 6)
+                        }
+
+                        ...$ {
+                            contractAddr.slice(-4)
+                        }
+
+                        `;
+
+                        // Create new contract from tender
+                        const newContract= {
+
+                            id: contracts.length + 1,
+                            address: contractAddr,
+                            shortAddress: shortAddr,
+                            name: currentTender.name,
+                            network: currentTender.network,
+                            networkId: currentTender.networkId,
+                            value: currentTender.value,
+                            valueUsd: currentTender.valueUsd,
+                            status: 'progress',
+                            statusText: 'In Progress',
+                            stipulations: {
+                                completed: 0, total: currentTender.stipulations ? currentTender.stipulations.length : 2
+                            }
+                        }
+
+                        ;
+
+                        contracts.push(newContract);
+
+                        // Move tender from pending to accepted
+                        const tenderIndex=tenders.pending.findIndex(t=> t.id===currentTender.id);
+
+                        if (tenderIndex > -1) {
+                            const acceptedTender= {
+                                ...tenders.pending[tenderIndex], contractAddress: shortAddr
+                            }
+
+                            ;
+                            tenders.pending.splice(tenderIndex, 1);
+                            tenders.accepted.push(acceptedTender);
+                        }
+
+                        // Update UI
+                        updateContractsUI();
+                        updateTendersUI();
+                        updateDashboardStats();
+
+                        closeAcceptModal();
+
+                        addConsoleMessage(`Tender accepted ! Contract created: $ {
+                                shortAddr
+                            }
+
+                            `, 'success');
+                        showToast('Tender accepted! Contract is now active.', 'success');
+
+                        // Navigate to contracts
+                        navigateTo('contracts');
+                    }
+
+                    , 2000);
+            });
+
+        function viewTenderDetails(name) {
+            const tender=tenders.pending.find(t=> t.name===name);
+
+            if ( !tender) {
+                showToast('Tender not found', 'error');
+                return;
+            }
+
+            const stipulationsHtml=tender.stipulations ? tender.stipulations.map(s=> `<li class="flex items-center gap-2" ><i class="fas fa-circle text-xs text-gray-500" ></i>$ {
+                    s
+                }
+
+                </li>`).join('') : '';
+
+            document.getElementById('tenderModalContent').innerHTML=` <div class="mb-6"><h4 class="text-xl font-semibold mb-2">$ {
+                tender.name
+            }
+
+            </h4><p class="text-gray-400">$ {
+                tender.description
+            }
+
+            </p></div><div class="grid grid-cols-2 gap-4 mb-6"><div class="bg-gray-800/50 rounded-lg p-4"><div class="text-gray-500 text-sm">Contract Value</div><div class="text-xl font-bold text-emerald-400">$ {
+                tender.value
+            }
+
+            </div><div class="text-gray-500 text-sm">$ {
+                tender.valueUsd
+            }
+
+            </div></div><div class="bg-gray-800/50 rounded-lg p-4"><div class="text-gray-500 text-sm">Deadline</div><div class="text-xl font-bold">$ {
+                tender.deadline
+            }
+
+            </div><div class="text-gray-500 text-sm">From acceptance</div></div><div class="bg-gray-800/50 rounded-lg p-4"><div class="text-gray-500 text-sm">Depositor</div><div class="mono text-sm">$ {
+                tender.depositor
+            }
+
+            </div></div><div class="bg-gray-800/50 rounded-lg p-4"><div class="text-gray-500 text-sm">Network</div><div class="flex items-center gap-2"><img src="${networkInfo[tender.networkId].logo}" class="w-5 h-5"><span>$ {
+                networkInfo[tender.networkId].name
+            }
+
+            </span></div></div></div>$ {
+                stipulationsHtml ? ` <div class="mb-6"><h5 class="font-semibold mb-3">Required Stipulations</h5><ul class="space-y-2 text-gray-300">$ {
+                    stipulationsHtml
+                }
+
+                </ul></div>` : ''
+            }
+
+            <div class="flex gap-3"><button onclick="closeTenderModal()" class="flex-1 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg font-semibold transition-all">Close </button><button onclick="closeTenderModal(); acceptTender('${tender.name}')" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"><i class="fas fa-check"></i>Accept Tender </button></div>`;
+
+            document.getElementById('tenderModal').classList.remove('hidden');
+        }
+
+        function closeTenderModal() {
+            document.getElementById('tenderModal').classList.add('hidden');
+        }
+
+        // ============ UI UPDATE FUNCTIONS ============
+        function updateContractsUI() {
+            // Update contracts table on dashboard
+            const tableBody=document.getElementById('contractsTableBody');
+
+            tableBody.innerHTML=contracts.slice(-5).reverse().map(contract=> {
+                    const statusColors= {
+                        pending: 'bg-amber-600/20 text-amber-400',
+                        ready: 'bg-emerald-600/20 text-emerald-400',
+                        progress: 'bg-blue-600/20 text-blue-400'
+                    }
+
+                    ;
+                    const network=networkInfo[contract.networkId] || networkInfo['1'];
+
+                    return ` <tr class="contract-row border-b border-gray-800 cursor-pointer" data-address="${contract.address}" data-name="${contract.name}" > <td class="py-4 px-4" > <div class="mono text-sm" >$ {
+                        contract.shortAddress
+                    }
+
+                    </div> <div class="text-gray-500 text-xs" >$ {
+                        contract.name
+                    }
+
+                    </div> </td> <td class="py-4 px-4 hidden md:table-cell" > <div class="flex items-center gap-2" > <img src="${network.logo}" class="w-5 h-5" > <span class="text-sm" >$ {
+                        network.name
+                    }
+
+                    </span> </div> </td> <td class="py-4 px-4" > <div class="font-semibold" >$ {
+                        contract.value
+                    }
+
+                    </div> <div class="text-gray-500 text-xs" >$ {
+                        contract.valueUsd
+                    }
+
+                    </div> </td> <td class="py-4 px-4" > <span class="px-2 py-1 ${statusColors[contract.status]} rounded text-xs" >$ {
+                        contract.statusText
+                    }
+
+                    </span> </td> <td class="py-4 px-4" > <div class="flex items-center gap-2" > <button class="p-2 text-gray-400 hover:text-white transition" onclick="event.stopPropagation(); viewContract('${contract.address}')" title="View" ><i class="fas fa-eye" ></i></button> <button class="p-2 text-gray-400 hover:text-white transition" onclick="event.stopPropagation(); openConsoleFor('${contract.shortAddress}')" title="Console" ><i class="fas fa-terminal" ></i></button> </div> </td> </tr> `;
+                }).join('');
+
+            // Update console contract select
+            const consoleSelect=document.getElementById('consoleContractSelect');
+            const currentVal=consoleSelect.value;
+
+            consoleSelect.innerHTML='<option value="">Choose a contract...</option>'+contracts.map(c=> `<option value="${c.shortAddress}" >$ {
+                    c.shortAddress
+                }
+
+                - $ {
+                    c.name
+                }
+
+                </option>`).join('');
+            if (currentVal) consoleSelect.value=currentVal;
+
+            // Update proof contract select
+            const proofSelect=document.getElementById('proofContractSelect');
+
+            proofSelect.innerHTML='<option value="">Choose contract...</option>'+contracts.map(c=> `<option value="${c.id}" >$ {
+                    c.shortAddress
+                }
+
+                - $ {
+                    c.name
+                }
+
+                </option>`).join('');
+        }
+
+        function updateTendersUI() {
+
+            // Update tab counts
+            document.querySelector('[data-tab="pending"]').textContent=`Pending ($ {
+                    tenders.pending.length
+                })`;
+
+            document.querySelector('[data-tab="accepted"]').textContent=`Accepted ($ {
+                    tenders.accepted.length
+                })`;
+
+            document.querySelector('[data-tab="completed"]').textContent=`Completed ($ {
+                    tenders.completed.length
+                })`;
+
+            // Update pending tenders
+            document.getElementById('tab-pending').innerHTML=tenders.pending.length ? ` <div class="grid md:grid-cols-2 gap-6">$ {
+                tenders.pending.map(tender=> ` <div class="card-dark rounded-xl p-6 glow-warning" > <div class="flex items-center justify-between mb-4" > <span class="px-3 py-1 bg-amber-600/20 text-amber-400 rounded-full text-sm" >Pending Review</span> <span class="text-gray-500 text-sm" >$ {
+                        tender.daysAgo
+                    }
+
+                    </span> </div> <h3 class="text-lg font-semibold mb-2" >$ {
+                        tender.name
+                    }
+
+                    </h3> <p class="text-gray-400 text-sm mb-4" >$ {
+                        tender.description
+                    }
+
+                    </p> <div class="grid grid-cols-2 gap-4 mb-4" > <div> <div class="text-gray-500 text-xs" >Contract Value</div> <div class="font-semibold" >$ {
+                        tender.value
+                    }
+
+                    </div> </div> <div> <div class="text-gray-500 text-xs" >Deadline</div> <div class="font-semibold" >$ {
+                        tender.deadline
+                    }
+
+                    </div> </div> </div> <div class="flex gap-3" > <button class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition flex items-center justify-center gap-2" onclick="acceptTender('${tender.name}')" > <i class="fas fa-check" ></i> Accept </button> <button class="flex-1 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center justify-center gap-2" onclick="viewTenderDetails('${tender.name}')" > <i class="fas fa-eye" ></i> View Details </button> </div> </div> `).join('')
+            }
+
+            </div>` : '<div class="text-center py-12 text-gray-500"><i class="fas fa-inbox text-4xl mb-4"></i><p>No pending tenders</p></div>';
+        }
+
+        function updateDashboardStats() {
+            // Update active contracts count
+            document.querySelector('[onclick="navigateTo(\'contracts\')"] .text-2xl').textContent=contracts.length;
+
+            // Update pending tenders count
+            document.querySelector('[onclick="navigateTo(\'tenders\')"] .text-2xl').textContent=tenders.pending.length;
+
+            // Calculate total escrow value
+            let totalEth=0;
+
+            contracts.forEach(c=> {
+                    const match=c.value.match(/[\d.]+/);
+                    if (match) totalEth +=parseFloat(match[0]);
+                });
+
+            document.querySelector('.text-emerald-400.text-xs').previousElementSibling.innerHTML=`$ {
+                totalEth.toFixed(1)
+            }
+
+            <span class="text-base md:text-lg text-gray-400">ETH</span>`;
+        }
+
+        function openConsoleFor(shortAddress) {
+            document.getElementById('consoleContractSelect').value=shortAddress;
+            navigateTo('actions');
+
+            addConsoleMessage(`Contract selected: $ {
+                    shortAddress
+                }
+
+                `, 'info');
+        }
+
+        // ============ ADD REGISTER BUTTON TO CONTRACTS PAGE ============
+        const contractsSection=document.getElementById('contracts');
+        const contractsHeader=contractsSection.querySelector('.mb-6');
+        contractsHeader.innerHTML=` <div class="flex items-center justify-between"><div><h1 class="text-2xl font-bold mb-2">My Contracts</h1><p class="text-gray-400">View and manage all your escrow contracts</p></div><button onclick="openRegisterModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-all flex items-center gap-2"><i class="fas fa-plus"></i>Register Contract </button></div>`;
+
+        // ============ INIT ============
+        addConsoleMessage('SOVR Console initialized', 'success');
+        updateContractsUI();
+        updateTendersUI();
+        updateDashboardStats();
+        </script></body></html>

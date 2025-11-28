@@ -1,0 +1,26 @@
+{
+  "type": "SOVR_TENDER_MANIFEST",
+  "version": "1.0",
+  "case": "[Case Caption / Number]",
+  "claimant": "Planet Home Lending",
+  "grantor": "Sole Grantor’s Estate (Gustavo Orona Maldonado)",
+  "escrow": {
+    "network": "Arbitrum",
+    "contract": "0xYourEscrowAddressHere",
+    "escrowId": "0x...",
+    "token": {
+      "address": "0xTokenAddress",
+      "symbol": "USDC",
+      "decimals": 6
+    },
+    "amount": "2847.32",
+    "proveBy": 0
+  },
+  "instructions": "Claimant may withdraw upon proof of standing (wet-ink note, chain of assignments, servicing authority) attested by m-of-n verifiers under EIP-712. If not verified by the prove-by deadline, the escrow reverts to the Sole Grantor’s Estate.",
+  "links": {
+    "contract": "https://arbiscan.io/address/0xYourEscrowAddressHere",
+    "events": "https://arbiscan.io/address/0xYourEscrowAddressHere#events",
+    "noticePage": "https://escrow.yourdomain.com/"
+  },
+  "issuedAt": "2025-01-01T00:00:00Z"
+}

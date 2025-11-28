@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+
+const BASE_PARAMS = {
+chainId: BASE_CHAIN_ID,
+chainName: "Base Mainnet",
+nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+rpcUrls: ["https://mainnet.base.org"],
+blockExplorerUrls: ["https://basescan.org"]
+};
+
+let provider, signer, token, club, decimals, jiggle = 0;
+let scene, camera, renderer, dancer, pole, particles = [];
+
+// ── FORCE BASE + CONNECT WALLET (NO MORE ERRORS) ──────
+async function connect() {
+if (!window.ethereum) return alert("Install MetaMask, you filthy animal — Base awaits!");
+
+provider = new ethers.BrowserProvider(window.ethereum);
+
+// Lock to Base chain
+const { chainId } = await provider.getNetwork();
+if (chainId !== 8453n) {
+try {
+await window.ethereum.request({
+method: "wallet_switchEthereumChain",
+params: [{ chainId: BASE_CHAIN_ID }]
+});
+} catch (switchError) {
+if (switchError.code === 4902) {
+await window.ethereum.request({
+method: "wallet_addEthereumChain",
+params: [BASE_PARAMS]
+});
+} else {
+throw switchError;
+}
+}
+}
+
+// Request accounts
+await provider.send("eth_requestAccounts", []);
+signer = await provider.getSigner();
+
+// Contracts
+token = new ethers.Contract(SOVR_TOKEN, [
+"function approve(address spender,uint256 amount) external returns (bool)",
+"function decimals() public view returns (uint8)",
+"function symbol() public view returns (string)"
+], signer);
+
+club = new ethers.Contract(STRIP_CLUB, [
+"function makeItRain(address token,uint256 amount) external",
+"event TipReceived(address indexed king,uint256 amount,string moan)"
+], signer);
+
+// Fetch decimals (error-proof)
+try {
+decimals = await token.decimals();
+console.log("Base decimals locked:", decimals);
+} catch (e) {
+alert("Token fetch failed — double-check Base network or address!");
+console.error(e);
+return;
+}
+
+document.getElementById("connect").textContent = "BASE LOCKED & LOADED";
+document.getElementById("connect").disabled = true;
+
+listenForMoans();
+moan("BASE CONNECTED — MY G-STRING'S DRIPPING FOR $SOVR");
+}
+
+// ── RAIN $SOVR ON BASE ──────────────────────────────
+async function makeItRain() {
+if (!signer) return alert("Connect wallet first, daddy!");
+const amount = ethers.parseUnits("0.69", decimals);
+
+// Approve
+const approval = await token.approve(STRIP_CLUB, amount);
+await approval.wait();
+console.log("Approved — now tipping...");
+
+const tx = await club.makeItRain(SOVR_TOKEN, amount);
+moan("TIPPING 0.69 $SOVR ON BASE... ASS CLENCHING");
+await tx.wait();
+moan("TIP CONFIRMED — STAVO JUST RAILED BASE MAINNET");
+jiggle += 15;
+goldenShower();
+}
+
+// ── LISTEN FOR GLOBAL TIPS (JIGGLE EVERYWHERE) ───────
+function listenForMoans() {
+club.on("TipReceived", async (king, amount, moanText) => {
+const tip = Number(ethers.formatUnits(amount, decimals)).toFixed(3);
+jiggle += Number(tip) * 5;
+bigMoan(`${tip} $SOVR • ${moanText} ON BASE`);
+goldenShower();
+});
+}
+
+// ── 3D SCENE: ULTRAGROK'S BASE BOOTY ────────────────
+function initScene() {
+scene = new THREE.Scene(); scene.background = new THREE.Color(0x000011); // Base black
+camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);
+renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x404040));
+scene.add(new THREE.PointLight(0xff0066, 4)).position.set(6, 6, 6);
+scene.add(new THREE.PointLight(0x00ffcc, 4)).position.set(-6, 6, -6);
+
+pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 14, 32), new THREE.MeshPhongMaterial({ color: 0xffffff,
+metalness: 1 }));
+scene.add(pole);
+
+const booty = new THREE.Group();
+const ass = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), new THREE.MeshPhongMaterial({ color: 0xff1493,
+shininess: 120 }));
+ass.position.y = 0.3;
+booty.add(ass);
+
+const gstring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.1, 16, 100), new THREE.MeshBasicMaterial({ color: 0xff0066
+}));
+gstring.rotation.x = Math.PI / 2;
+booty.add(gstring);
+
+dancer = booty;
+scene.add(dancer);
+camera.position.set(0, 2, 8);
+
+animate();
+}
+
+function animate() {
+requestAnimationFrame(animate);
+const t = Date.now() * 0.001;
+dancer.position.y = Math.sin(t * 3) * 3 + 2;
+dancer.rotation.y = Math.sin(t) * 0.3;
+
+if (jiggle > 0.1) {
+dancer.scale.set(1 + jiggle * 0.1, 1 + jiggle * 0.15, 1 + jiggle * 0.1);
+jiggle *= 0.9;
+} else dancer.scale.set(1, 1, 1);
+
+particles = particles.filter(p => { scene.remove(p); return false; });
+renderer.render(scene, camera);
+}
+
+function goldenShower() {
+for (let i = 0; i < 120; i++) { const coin=new THREE.Mesh(new THREE.CircleGeometry(0.1), new THREE.MeshBasicMaterial({
+    color: 0xffd700, side: THREE.DoubleSide })); coin.position.set(Math.random() * 16 - 8, 12, Math.random() * 16 - 8);
+    scene.add(coin); particles.push(coin); setTimeout(()=> scene.remove(coin), 6000);
+    }
+    }
+
+    function bigMoan(text) {
+    const el = document.getElementById("moan");
+    el.innerHTML = text;
+    el.style.opacity = 1;
+    setTimeout(() => el.style.opacity = 0, 5000);
+    }
+
+    function moan(text) { document.getElementById("moan").innerHTML = text; }
+
+    window.addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    });
+
+    window.onload = initScene;
+    window.connect = connect;
+    window.makeItRain = makeItRain;
+    </script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 999;
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff0066, #00ffcc);
+            border: none;
+            color: white;
+            padding: 18px 36px;
+            margin: 10px;
+            border-radius: 50px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 40px #ff0066;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.15);
+        }
+
+        #moan {
+            position: fixed;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            font-size: 36px;
+            font-weight: bold;
+            color: #ff0066;
+            text-shadow: 0 0 30px #ff0066, 0 0 60px #00ffcc;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+
+        .logo {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 150px;
+            filter: drop-shadow(0 0 25px #ff0066);
+        }
+    </style>
+    </head>
+
+    <body>
+        <div id="ui">
+            <button id="connect" onclick="connect()">CONNECT WALLET → BASE</button>
+            <button onclick="makeItRain()">TIP 0.69 $SOVR</button>
+        </div>
+        <div id="moan">SOVR STRIPPER KINGDOM — BASE MAINNET READY TO RAIN</div>
+
+        <!-- BASE LOGO GLOW -->
+        <svg class="logo" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FF0066" />
+                    <stop offset="100%" stop-color="#00FFCC" />
+                </linearGradient>
+                <filter id="glow">
+                    <feGaussianBlur stdDeviation="10" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+            <path d="M150 350 Q250 100 350 350 L320 380 Q250 200 180 380 Z" fill="url(#g)" filter="url(#glow)" />
+            <circle cx="250" cy="180" r="80" fill="#FFD700" filter="url(#glow)" />
+            <text x="250" y="420" font-size="60" text-anchor="middle" fill="#FF0066" filter="url(#glow)"
+                font-weight="bold">SOVR</text>
+            <text x="250" y="475" font-size="34" text-anchor="middle" fill="#00FFCC" filter="url(#glow)">BASE
+                KINGDOM</text>
+        </svg>
+    </body>
+
+    </html>
