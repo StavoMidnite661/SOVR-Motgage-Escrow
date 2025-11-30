@@ -182,11 +182,17 @@
             </div>
           </div>
 
-          <div class="grid md:grid-cols-2 gap-6">
+          <div class="grid md:grid-cols-3 gap-6">
             <div class="space-y-1">
               <div class="text-sm text-gray-500 uppercase tracking-wider font-medium">Total Escrowed</div>
               <div class="text-3xl font-bold text-white tracking-tight" id="amountDisplay">--</div>
               <div class="text-sm text-blue-400 mono" id="tokenDisplay">--</div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-sm text-gray-500 uppercase tracking-wider font-medium">Current Status</div>
+              <div class="text-3xl font-bold text-white tracking-tight" id="statusDisplay">--</div>
+              <div class="text-sm text-gray-400">Live on Base</div>
             </div>
 
             <div class="space-y-1">
@@ -197,9 +203,10 @@
           </div>
 
           <div class="mt-8 pt-6 border-t border-gray-800 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div class="flex justify-between p-3 rounded-lg bg-gray-900/50">
-              <span class="text-gray-500">Escrow ID</span>
-              <span class="mono text-gray-300" id="escrowId">--</span>
+            <div class="flex justify-between items-center p-3 rounded-lg bg-gray-900/50">
+              <span class="text-gray-500 shrink-0">Escrow ID</span>
+              <span class="mono text-gray-300 truncate max-w-[180px] md:max-w-[300px]" id="escrowId"
+                title="Full ID available in Manifest">--</span>
             </div>
             <div class="flex justify-between p-3 rounded-lg bg-gray-900/50">
               <span class="text-gray-500">Contract</span>
@@ -394,8 +401,8 @@
             <ul class="space-y-4 font-mono text-[10px]">
               <li class="flex flex-col">
                 <span class="opacity-50 mb-1">Authorized Funding Token</span>
-                <span
-                  class="text-blue-400 break-all select-all bg-gray-900/50 p-1 rounded">0x65e75d0fc656a2e1bef17e9a2a8de58d82390422</span>
+                <span id="vi-token"
+                  class="text-blue-400 break-all select-all bg-gray-900/50 p-1 rounded">Loading...</span>
               </li>
               <li class="flex flex-col">
                 <span class="opacity-50 mb-1">Settlement Gateway</span>
@@ -404,8 +411,8 @@
               </li>
               <li class="flex flex-col">
                 <span class="opacity-50 mb-1">Escrow Contract</span>
-                <span
-                  class="text-emerald-400 break-all select-all bg-gray-900/50 p-1 rounded">0x49471e1C5b97aE2370ADdEcf0bF5B808A3E28c9a</span>
+                <span id="vi-contract"
+                  class="text-emerald-400 break-all select-all bg-gray-900/50 p-1 rounded">Loading...</span>
               </li>
             </ul>
           </div>
@@ -446,176 +453,237 @@
     });
 
     (async () => {
-      // CONFIGURATION
-      const CONFIG = {
-        CHAIN: {
-          name: "Base Mainnet",
-          chainId: 8453,
-          rpcUrl: "https://base-mainnet.g.alchemy.com/v2/DoAcm5e0L-CVjcS4FkO3S",
-          explorer: "https://basescan.org"
-        },
-        ESCROW: {
-          address: "0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10"
-        },
-        // Minimal ABI for reading state
-        ABI: [
-          "function token() view returns (address)",
-          "function totalDeposited() view returns (uint256)",
-          "function status() view returns (uint8)",
-          "function proveBy() view returns (uint256)",
-          "function escrowId() view returns (bytes32)"
-        ],
-        ERC20_ABI: [
-          "function symbol() view returns (string)",
-          "function decimals() view returns (uint8)"
-        ]
-      };
-
-      // DOM ELEMENTS
-      const els = {
-        statusContainer: document.getElementById("statusContainer"),
-        amount: document.getElementById("amountDisplay"),
-        token: document.getElementById("tokenDisplay"),
-        countdown: document.getElementById("countdown"),
-        deadline: document.getElementById("deadlineDisplay"),
-        escrowId: document.getElementById("escrowId"),
-        contractAddrShort: document.getElementById("contractAddrShort"),
-        contractLink: document.getElementById("contractLink"),
-        etherscanLink: document.getElementById("etherscanLink"),
-        downloadBtn: document.getElementById("downloadManifest")
-      };
-
-      // INITIALIZE PROVIDER
-      const provider = new ethers.JsonRpcProvider(CONFIG.CHAIN.rpcUrl);
-      const escrowContract = new ethers.Contract(CONFIG.ESCROW.address, CONFIG.ABI, provider);
-
-      // STATE VARIABLES
-      let state = {
-        tokenAddr: null,
-        deposited: 0n,
-        status: 0,
-        proveBy: 0n,
-        escrowId: "0x00",
-        symbol: "TOKEN",
-        decimals: 18
-      };
-
-      async function fetchData() {
-        try {
-          // Fetch Escrow Data
-          const [tokenAddr, deposited, status, proveBy, escrowId] = await Promise.all([
-            escrowContract.token(),
-            escrowContract.totalDeposited(),
-            escrowContract.status(),
-            escrowContract.proveBy(),
-            escrowContract.escrowId()
-          ]);
-
-          state = { ...state, tokenAddr, deposited, status, proveBy, escrowId };
-
-          // Fetch Token Data
-          if (tokenAddr && tokenAddr !== ethers.ZeroAddress) {
-            const tokenContract = new ethers.Contract(tokenAddr, CONFIG.ERC20_ABI, provider);
-            try {
-              const [sym, dec] = await Promise.all([tokenContract.symbol(), tokenContract.decimals()]);
-              state.symbol = sym;
-              state.decimals = dec;
-            } catch (e) {
-              console.warn("Could not fetch token details", e);
-            }
-          }
-
-          updateUI();
-        } catch (error) {
-          console.error("Error fetching blockchain data:", error);
-          els.statusContainer.innerHTML = `<span class="status-badge status-bad">Connection Error</span>`;
-          els.amount.textContent = "Error";
-        }
-      }
-
-      function updateUI() {
-        // Status
-        const statusMap = ["Funding", "Active", "Verified", "Released", "Reverted"];
-        const statusText = statusMap[Number(state.status)] || "Unknown";
-        let statusClass = "status-warn"; // Default
-        if (state.status === 2 || state.status === 3) statusClass = "status-good";
-        if (state.status === 4) statusClass = "status-bad";
-
-        els.statusContainer.innerHTML = `<span class="status-badge ${statusClass}">${statusText}</span>`;
-
-        // Amount
-        const formattedAmount = Number(ethers.formatUnits(state.deposited, state.decimals)).toLocaleString(undefined, { maximumFractionDigits: 4 });
-        els.amount.textContent = formattedAmount;
-        els.token.textContent = state.symbol;
-
-        // IDs & Links
-        els.escrowId.textContent = state.escrowId;
-        els.contractAddrShort.textContent = `${CONFIG.ESCROW.address.slice(0, 6)}...${CONFIG.ESCROW.address.slice(-4)}`;
-
-        const explorerUrl = `${CONFIG.CHAIN.explorer}/address/${CONFIG.ESCROW.address}`;
-        els.contractLink.href = explorerUrl;
-        els.etherscanLink.href = explorerUrl;
-
-        // Deadline
-        const deadlineDate = new Date(Number(state.proveBy) * 1000);
-        els.deadline.textContent = `Deadline: ${deadlineDate.toLocaleString()}`;
-
-        // Start Countdown
-        startCountdown();
-      }
-
-      function startCountdown() {
-        function tick() {
-          if (!state.proveBy) return;
-          const now = Math.floor(Date.now() / 1000);
-          const diff = Number(state.proveBy) - now;
-
-          if (diff <= 0) {
-            els.countdown.innerHTML = `<span class="text-red-400">Expired</span>`;
-            return;
-          }
-
-          const d = Math.floor(diff / 86400);
-          const h = Math.floor((diff % 86400) / 3600);
-          const m = Math.floor((diff % 3600) / 60);
-          const s = diff % 60;
-
-          els.countdown.textContent = `${d}d ${h}h ${m}m ${s}s`;
-          requestAnimationFrame(tick);
-        }
-        tick();
-      }
-
-      // Manifest Download
-      els.downloadBtn.onclick = () => {
-        const manifest = {
-          timestamp: new Date().toISOString(),
-          context: "Public Notice of Tender",
-          chain: CONFIG.CHAIN,
-          contract: {
-            address: CONFIG.ESCROW.address,
-            state: {
-              status: state.status,
-              escrowId: state.escrowId,
-              balance: state.deposited.toString(),
-              token: state.tokenAddr,
-              deadline: state.proveBy.toString()
-            }
+      try {
+        // CONFIGURATION
+        const CONFIG = {
+          CHAIN: {
+            name: "Base Mainnet",
+            chainId: 8453,
+            rpcUrl: "https://mainnet.base.org",
+            explorer: "https://basescan.org"
           },
-          url: window.location.href
+          ESCROW: {
+            address: "0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10"
+          },
+          // Minimal ABI for reading state
+          ABI: [
+            "function token() view returns (address)",
+            "function totalDeposited() view returns (uint256)",
+            "function status() view returns (uint8)",
+            "function proveBy() view returns (uint256)",
+            "function escrowId() view returns (bytes32)"
+          ],
+          ERC20_ABI: [
+            "function symbol() view returns (string)",
+            "function decimals() view returns (uint8)"
+          ]
         };
 
-        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `tender-manifest-${Date.now()}.json`;
-        a.click();
-      };
+        // DOM ELEMENTS
+        const els = {
+          statusContainer: document.getElementById("statusContainer"),
+          statusDisplay: document.getElementById("statusDisplay"),
+          amount: document.getElementById("amountDisplay"),
+          token: document.getElementById("tokenDisplay"),
+          countdown: document.getElementById("countdown"),
+          deadline: document.getElementById("deadlineDisplay"),
+          escrowId: document.getElementById("escrowId"),
+          contractAddrShort: document.getElementById("contractAddrShort"),
+          contractLink: document.getElementById("contractLink"),
+          etherscanLink: document.getElementById("etherscanLink"),
+          downloadBtn: document.getElementById("downloadManifest"),
+          viToken: document.getElementById("vi-token"),
+          viContract: document.getElementById("vi-contract")
+        };
 
-      // Init
-      fetchData();
+        // STATE VARIABLES
+        let state = {
+          tokenAddr: null,
+          deposited: 0n,
+          status: 0,
+          proveBy: 0n,
+          escrowId: "0x00",
+          symbol: "TOKEN",
+          decimals: 18
+        };
 
+        // INITIALIZE PROVIDER
+        if (typeof ethers === 'undefined') {
+          console.warn("Ethers.js not loaded. Using Mock Data.");
+          useMockData();
+          return;
+        }
+        const provider = new ethers.JsonRpcProvider(CONFIG.CHAIN.rpcUrl);
+        const escrowContract = new ethers.Contract(CONFIG.ESCROW.address, CONFIG.ABI, provider);
+
+
+
+        async function fetchData() {
+          try {
+            // Fetch Escrow Data with Timeout
+            const fetchPromise = Promise.all([
+              escrowContract.token(),
+              escrowContract.totalDeposited(),
+              escrowContract.status(),
+              escrowContract.proveBy(),
+              escrowContract.escrowId()
+            ]);
+
+            const timeoutPromise = new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Request timed out")), 10000)
+            );
+
+            const [tokenAddr, deposited, status, proveBy, escrowId] = await Promise.race([fetchPromise, timeoutPromise]);
+
+            state = { ...state, tokenAddr, deposited, status, proveBy, escrowId };
+
+            // Fetch Token Data
+            if (tokenAddr && tokenAddr !== ethers.ZeroAddress) {
+              const tokenContract = new ethers.Contract(tokenAddr, CONFIG.ERC20_ABI, provider);
+              try {
+                const [sym, dec] = await Promise.all([tokenContract.symbol(), tokenContract.decimals()]);
+                state.symbol = sym;
+                state.decimals = dec;
+              } catch (e) {
+                console.warn("Could not fetch token details", e);
+              }
+            }
+
+            updateUI();
+          } catch (error) {
+            console.error("Error fetching blockchain data:", error);
+            // Show error in UI for debugging
+            const el = document.getElementById("statusContainer");
+            if (el) el.innerHTML = `<span class="status-badge status-bad" title="${error.message}">Connection Failed</span>`;
+
+            // Still use mock data for layout, but make it clear it failed
+            useMockData();
+            els.statusDisplay.textContent = "Connection Failed (Demo)";
+            els.statusDisplay.classList.remove("text-yellow-400");
+            els.statusDisplay.classList.add("text-red-400");
+          }
+        }
+
+        function useMockData() {
+          // Fallback to Mock Data for Preview
+          console.warn("Falling back to mock data");
+          state = {
+            tokenAddr: "0xMockTokenAddress",
+            deposited: 162473950000n, // 162,473.95 USDC (6 decimals)
+            status: 1, // Active
+            proveBy: BigInt(Math.floor(Date.now() / 1000) + 172800), // +2 days
+            escrowId: "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            symbol: "USDC",
+            decimals: 6
+          };
+          updateUI();
+          els.statusContainer.innerHTML = `<span class="status-badge status-warn">Demo Mode</span>`;
+          els.statusDisplay.textContent = "Active (Demo)";
+          els.statusDisplay.classList.add("text-yellow-400");
+        }
+
+        function updateUI() {
+          // Status
+          const statusMap = ["Funding", "Active", "Verified", "Released", "Reverted"];
+          const statusText = statusMap[Number(state.status)] || "Unknown";
+          let statusClass = "status-warn"; // Default
+          if (state.status === 2 || state.status === 3) statusClass = "status-good";
+          if (state.status === 4) statusClass = "status-bad";
+
+          els.statusContainer.innerHTML = `<span class="status-badge ${statusClass}">${statusText}</span>`;
+          els.statusDisplay.textContent = statusText;
+          els.statusDisplay.className = `text-3xl font-bold tracking-tight ${statusClass.replace('status-', 'text-').replace('warn', 'yellow-400').replace('good', 'emerald-400').replace('bad', 'red-400')}`;
+
+          // Amount
+          let formattedAmount = "0.00";
+          if (typeof ethers !== 'undefined') {
+            formattedAmount = Number(ethers.formatUnits(state.deposited, state.decimals)).toLocaleString(undefined, { maximumFractionDigits: 4 });
+          } else {
+            // Fallback formatter
+            formattedAmount = (Number(state.deposited) / (10 ** state.decimals)).toLocaleString(undefined, { maximumFractionDigits: 4 });
+          }
+          els.amount.textContent = formattedAmount;
+          els.token.textContent = state.symbol;
+
+          // IDs & Links
+          els.escrowId.textContent = state.escrowId;
+          els.contractAddrShort.textContent = `${CONFIG.ESCROW.address.slice(0, 6)}...${CONFIG.ESCROW.address.slice(-4)}`;
+
+          const explorerUrl = `${CONFIG.CHAIN.explorer}/address/${CONFIG.ESCROW.address}`;
+          els.contractLink.href = explorerUrl;
+          els.etherscanLink.href = explorerUrl;
+
+          // Compliance Tab Updates
+          els.viContract.textContent = CONFIG.ESCROW.address;
+          if (state.tokenAddr) {
+            els.viToken.textContent = state.tokenAddr;
+          }
+
+          // Deadline
+          const deadlineDate = new Date(Number(state.proveBy) * 1000);
+          els.deadline.textContent = `Deadline: ${deadlineDate.toLocaleString()}`;
+
+          // Start Countdown
+          startCountdown();
+        }
+
+        function startCountdown() {
+          function tick() {
+            if (!state.proveBy) return;
+            const now = Math.floor(Date.now() / 1000);
+            const diff = Number(state.proveBy) - now;
+
+            if (diff <= 0) {
+              els.countdown.innerHTML = `<span class="text-red-400">Expired</span>`;
+              return;
+            }
+
+            const d = Math.floor(diff / 86400);
+            const h = Math.floor((diff % 86400) / 3600);
+            const m = Math.floor((diff % 3600) / 60);
+            const s = diff % 60;
+
+            els.countdown.textContent = `${d}d ${h}h ${m}m ${s}s`;
+            requestAnimationFrame(tick);
+          }
+          tick();
+        }
+
+        // Manifest Download
+        els.downloadBtn.onclick = () => {
+          const manifest = {
+            timestamp: new Date().toISOString(),
+            context: "Public Notice of Tender",
+            chain: CONFIG.CHAIN,
+            contract: {
+              address: CONFIG.ESCROW.address,
+              state: {
+                status: state.status,
+                escrowId: state.escrowId,
+                balance: state.deposited.toString(),
+                token: state.tokenAddr,
+                deadline: state.proveBy.toString()
+              }
+            },
+            url: window.location.href
+          };
+
+          const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `tender-manifest-${Date.now()}.json`;
+          a.click();
+        };
+
+        // Init
+        fetchData();
+
+      } catch (err) {
+        console.error("Critical Script Error:", err);
+        const el = document.getElementById("statusContainer");
+        if (el) el.innerHTML = `<span class="status-badge status-bad">Script Error: ${err.message}</span>`;
+      }
     })();
   </script>
 </body>

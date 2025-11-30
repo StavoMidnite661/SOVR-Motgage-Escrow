@@ -1,26 +1,27 @@
 {
   "type": "SOVR_TENDER_MANIFEST",
   "version": "1.0",
-  "case": "[Case Caption / Number]",
+  "case": "D-101-CV-2023-01740",
   "claimant": "Planet Home Lending",
-  "grantor": "Sole Grantor’s Estate (Gustavo Orona Maldonado)",
+  "grantor": "GM FAMILY TRUST (Gustavo Orona Maldonado)",
   "escrow": {
-    "network": "Arbitrum",
-    "contract": "0xYourEscrowAddressHere",
-    "escrowId": "0x...",
+    "network": "Base Mainnet",
+    "chainId": 8453,
+    "contract": "0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10",
+    "escrowId": "0x00000000000000000000000000000000000000000000000000000000686ef461",
     "token": {
-      "address": "0xTokenAddress",
+      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
       "symbol": "USDC",
       "decimals": 6
     },
-    "amount": "2847.32",
-    "proveBy": 0
+    "amount": "162473.95",
+    "proveBy": 1735689600
   },
   "instructions": "Claimant may withdraw upon proof of standing (wet-ink note, chain of assignments, servicing authority) attested by m-of-n verifiers under EIP-712. If not verified by the prove-by deadline, the escrow reverts to the Sole Grantor’s Estate.",
   "links": {
-    "contract": "https://arbiscan.io/address/0xYourEscrowAddressHere",
-    "events": "https://arbiscan.io/address/0xYourEscrowAddressHere#events",
-    "noticePage": "https://escrow.yourdomain.com/"
+    "contract": "https://basescan.org/address/0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10",
+    "events": "https://basescan.org/address/0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10#events",
+    "noticePage": "https://phltender.sovr.credit/"
   },
-  "issuedAt": "2025-01-01T00:00:00Z"
+  "issuedAt": "2025-11-30T00:00:00Z"
 }
