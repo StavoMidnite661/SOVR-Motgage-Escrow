@@ -459,7 +459,7 @@
           CHAIN: {
             name: "Base Mainnet",
             chainId: 8453,
-            rpcUrl: "https://mainnet.base.org",
+            rpcUrl: "https://base.publicnode.com",
             explorer: "https://basescan.org"
           },
           ESCROW: {
@@ -507,33 +507,40 @@
           decimals: 18
         };
 
-        // INITIALIZE PROVIDER
-        if (typeof ethers === 'undefined') {
-          console.warn("Ethers.js not loaded. Using Mock Data.");
-          useMockData();
-          return;
+        // RPC Fallback List
+        const RPC_URLS = [
+          "https://base.publicnode.com",
+          "https://mainnet.base.org",
+          "https://1rpc.io/base"
+        ];
+
+        async function getProvider() {
+          for (const url of RPC_URLS) {
+            try {
+              const p = new ethers.JsonRpcProvider(url);
+              await p.getNetwork(); // Test connection
+              console.log("Connected to RPC:", url);
+              return p;
+            } catch (e) {
+              console.warn("RPC failed:", url);
+            }
+          }
+          throw new Error("All RPCs failed");
         }
-        const provider = new ethers.JsonRpcProvider(CONFIG.CHAIN.rpcUrl);
-        const escrowContract = new ethers.Contract(CONFIG.ESCROW.address, CONFIG.ABI, provider);
-
-
 
         async function fetchData() {
           try {
-            // Fetch Escrow Data with Timeout
-            const fetchPromise = Promise.all([
+            const provider = await getProvider();
+            const escrowContract = new ethers.Contract(CONFIG.ESCROW.address, CONFIG.ABI, provider);
+
+            // Fetch Escrow Data
+            const [tokenAddr, deposited, status, proveBy, escrowId] = await Promise.all([
               escrowContract.token(),
               escrowContract.totalDeposited(),
               escrowContract.status(),
               escrowContract.proveBy(),
               escrowContract.escrowId()
             ]);
-
-            const timeoutPromise = new Promise((_, reject) =>
-              setTimeout(() => reject(new Error("Request timed out")), 10000)
-            );
-
-            const [tokenAddr, deposited, status, proveBy, escrowId] = await Promise.race([fetchPromise, timeoutPromise]);
 
             state = { ...state, tokenAddr, deposited, status, proveBy, escrowId };
 
@@ -552,15 +559,8 @@
             updateUI();
           } catch (error) {
             console.error("Error fetching blockchain data:", error);
-            // Show error in UI for debugging
-            const el = document.getElementById("statusContainer");
-            if (el) el.innerHTML = `<span class="status-badge status-bad" title="${error.message}">Connection Failed</span>`;
-
-            // Still use mock data for layout, but make it clear it failed
-            useMockData();
-            els.statusDisplay.textContent = "Connection Failed (Demo)";
-            els.statusDisplay.classList.remove("text-yellow-400");
-            els.statusDisplay.classList.add("text-red-400");
+            els.statusContainer.innerHTML = `<span class="status-badge status-bad">Connection Error</span>`;
+            els.amount.textContent = "Error";
           }
         }
 
