@@ -10,12 +10,12 @@
     "contract": "0xb5B2b95ff5B311Fc8708ff3C9F0b369E64186a10",
     "escrowId": "0x00000000000000000000000000000000000000000000000000000000686ef461",
     "token": {
-      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-      "symbol": "USDC",
-      "decimals": 6
+      "address": "0x65e75d0fc656a2e1bef17e9a2a8de58d82390422",
+      "symbol": "SOVR",
+      "decimals": 18
     },
     "amount": "162473.95",
-    "proveBy": 1735689600
+    "proveBy": 1766959246
   },
   "instructions": "Claimant may withdraw upon proof of standing (wet-ink note, chain of assignments, servicing authority) attested by m-of-n verifiers under EIP-712. If not verified by the prove-by deadline, the escrow reverts to the Sole Grantor’s Estate.",
   "links": {
